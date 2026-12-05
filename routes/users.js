@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { getDb } = require('../db/init');
+const { getDb } = require('../db');
 const authModule = require('./auth');
 
 const router = express.Router();
@@ -20,7 +20,7 @@ function makeInitials(fullName) {
     .join('');
 }
 
-function mapUser(db, u) {
+async function mapUser(db, u) {
   return {
     id: u.id,
     username: u.username,
@@ -29,7 +29,7 @@ function mapUser(db, u) {
     initials: u.initials,
     isActive: !!u.is_active,
     createdAt: u.created_at,
-    roles: db.all2(
+    roles: await db.all2(
       `SELECT r.id, r.name
        FROM roles r
        JOIN user_roles ur ON ur.role_id = r.id
@@ -45,23 +45,23 @@ router.get('/', requireAuth, async (req, res) => {
     const db = await getDb();
 
     if (isAdminSession(req)) {
-      const users = db.all2(`
+      const users = await Promise.all((await db.all2(`
         SELECT id, username, full_name, email, initials, is_active, created_at
         FROM users
         ORDER BY created_at DESC, id DESC
-      `).map(u => mapUser(db, u));
+      `)).map(u => mapUser(db, u)));
 
       return res.json(users);
     }
 
-    const me = db.get2(
+    const me = await db.get2(
       `SELECT id, username, full_name, email, initials, is_active, created_at
        FROM users
        WHERE id = ?`,
       [req.session.userId]
     );
 
-    return res.json(me ? [mapUser(db, me)] : []);
+    return res.json(me ? [await mapUser(db, me)] : []);
   } catch (err) {
     console.error('GET /users error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -76,7 +76,7 @@ router.get('/roles/all', requireAuth, async (req, res) => {
     }
 
     const db = await getDb();
-    const roles = db.all2(`
+    const roles = await db.all2(`
       SELECT id, name, description
       FROM roles
       ORDER BY id ASC
@@ -116,7 +116,7 @@ router.post('/', requireAuth, async (req, res) => {
 
     const db = await getDb();
 
-    const existing = db.get2(
+    const existing = await db.get2(
       'SELECT id FROM users WHERE username = ? OR email = ?',
       [username, email]
     );
@@ -127,7 +127,7 @@ router.post('/', requireAuth, async (req, res) => {
     const finalInitials = initials?.trim() || makeInitials(fullName);
     const hash = bcrypt.hashSync(password, 10);
 
-    db.exec2(
+    await db.exec2(
       `INSERT INTO users (username, full_name, email, password, initials, is_active)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [username, fullName, email, hash, finalInitials, isActive ? 1 : 0]
@@ -136,7 +136,7 @@ router.post('/', requireAuth, async (req, res) => {
     const userId = db.insertId();
 
     for (const roleId of roleIds) {
-      db.exec2(
+      await db.exec2(
         'INSERT OR IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)',
         [userId, roleId]
       );
@@ -161,7 +161,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     const db = await getDb();
-    const existing = db.get2('SELECT * FROM users WHERE id = ?', [targetId]);
+    const existing = await db.get2('SELECT * FROM users WHERE id = ?', [targetId]);
     if (!existing) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -175,7 +175,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       roleIds
     } = req.body;
 
-    const dup = db.get2(
+    const dup = await db.get2(
       'SELECT id FROM users WHERE email = ? AND id != ?',
       [email, targetId]
     );
@@ -187,14 +187,14 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     if (password && String(password).trim()) {
       const hash = bcrypt.hashSync(password, 10);
-      db.exec2(
+      await db.exec2(
         `UPDATE users
          SET full_name = ?, email = ?, initials = ?, is_active = ?, password = ?
          WHERE id = ?`,
         [fullName, email, finalInitials, admin ? (isActive ? 1 : 0) : existing.is_active, hash, targetId]
       );
     } else {
-      db.exec2(
+      await db.exec2(
         `UPDATE users
          SET full_name = ?, email = ?, initials = ?, is_active = ?
          WHERE id = ?`,
@@ -203,9 +203,9 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     if (admin && Array.isArray(roleIds)) {
-      db.exec2('DELETE FROM user_roles WHERE user_id = ?', [targetId]);
+      await db.exec2('DELETE FROM user_roles WHERE user_id = ?', [targetId]);
       for (const roleId of roleIds) {
-        db.exec2(
+        await db.exec2(
           'INSERT OR IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)',
           [targetId, roleId]
         );
@@ -234,7 +234,7 @@ router.post('/:id/reset-password', requireAuth, async (req, res) => {
     }
 
     const db = await getDb();
-    const user = db.get2('SELECT id FROM users WHERE id = ?', [targetId]);
+    const user = await db.get2('SELECT id FROM users WHERE id = ?', [targetId]);
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -242,7 +242,7 @@ router.post('/:id/reset-password', requireAuth, async (req, res) => {
 
     const hash = bcrypt.hashSync(password, 10);
 
-    db.exec2(
+    await db.exec2(
       'UPDATE users SET password = ? WHERE id = ?',
       [hash, targetId]
     );
@@ -264,17 +264,17 @@ router.delete('/:id', requireAuth, async (req, res) => {
     const userId = Number(req.params.id);
     const db = await getDb();
 
-    const existing = db.get2('SELECT id FROM users WHERE id = ?', [userId]);
+    const existing = await db.get2('SELECT id FROM users WHERE id = ?', [userId]);
     if (!existing) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    db.exec2('DELETE FROM user_roles WHERE user_id = ?', [userId]);
-    db.exec2('DELETE FROM lead_owners WHERE user_id = ?', [userId]);
-    db.exec2('UPDATE leads SET created_by = NULL WHERE created_by = ?', [userId]);
-    db.exec2('UPDATE db_records SET added_by = NULL WHERE added_by = ?', [userId]);
-    db.exec2('UPDATE lead_actions SET done_by = NULL WHERE done_by = ?', [userId]);
-    db.exec2('DELETE FROM users WHERE id = ?', [userId]);
+    await db.exec2('DELETE FROM user_roles WHERE user_id = ?', [userId]);
+    await db.exec2('DELETE FROM lead_owners WHERE user_id = ?', [userId]);
+    await db.exec2('UPDATE leads SET created_by = NULL WHERE created_by = ?', [userId]);
+    await db.exec2('UPDATE db_records SET added_by = NULL WHERE added_by = ?', [userId]);
+    await db.exec2('UPDATE lead_actions SET done_by = NULL WHERE done_by = ?', [userId]);
+    await db.exec2('DELETE FROM users WHERE id = ?', [userId]);
 
     res.json({ ok: true });
   } catch (err) {

@@ -1,5 +1,5 @@
 const express = require('express');
-const { getDb } = require('../db/init');
+const { getDb } = require('../db');
 const authRouter = require('./auth');
 
 const router = express.Router();
@@ -23,7 +23,7 @@ const SELECT_COLS = `
 router.get('/', requireAuth, async (req, res) => {
   try {
     const db = await getDb();
-    const rows = db.all2(`
+    const rows = await db.all2(`
       SELECT ${SELECT_COLS}
       FROM db_records d
       LEFT JOIN users u ON u.id = d.added_by
@@ -54,7 +54,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     const db = await getDb();
-    db.exec2(
+    await db.exec2(
       `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -91,7 +91,7 @@ router.post('/bulk', requireAuth, async (req, res) => {
     for (const r of records) {
       const name = (r.name || '').toString().trim();
       if (!name) { skipped++; continue; }
-      db.exec2(
+      await db.exec2(
         `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
@@ -121,7 +121,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    const existing = db.get2('SELECT * FROM db_records WHERE id = ?', [id]);
+    const existing = await db.get2('SELECT * FROM db_records WHERE id = ?', [id]);
     if (!existing) {
       return res.status(404).json({ error: 'Record not found' });
     }
@@ -141,7 +141,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Name is required' });
     }
 
-    db.exec2(
+    await db.exec2(
       `UPDATE db_records
        SET name = ?, email = ?, phone = ?, industry = ?, contact_person = ?, designation = ?, notes = ?
        WHERE id = ?`,
@@ -170,12 +170,12 @@ router.delete('/:id', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    const row = db.get2('SELECT id FROM db_records WHERE id = ?', [id]);
+    const row = await db.get2('SELECT id FROM db_records WHERE id = ?', [id]);
     if (!row) {
       return res.status(404).json({ error: 'Record not found' });
     }
 
-    db.exec2('DELETE FROM db_records WHERE id = ?', [id]);
+    await db.exec2('DELETE FROM db_records WHERE id = ?', [id]);
     res.json({ ok: true });
   } catch (err) {
     console.error('DELETE /dbrecords/:id error:', err);
@@ -189,7 +189,7 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    const row = db.get2('SELECT * FROM db_records WHERE id = ?', [id]);
+    const row = await db.get2('SELECT * FROM db_records WHERE id = ?', [id]);
     if (!row) {
       return res.status(404).json({ error: 'Record not found' });
     }
@@ -208,7 +208,7 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
 
     const now = new Date().toISOString();
 
-    db.exec2(
+    await db.exec2(
       `INSERT INTO leads
        (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -229,12 +229,12 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
 
     const leadId = db.insertId();
 
-    db.exec2(
+    await db.exec2(
       'INSERT OR IGNORE INTO lead_owners (lead_id, user_id) VALUES (?, ?)',
       [leadId, req.session.userId]
     );
 
-    db.exec2('DELETE FROM db_records WHERE id = ?', [id]);
+    await db.exec2('DELETE FROM db_records WHERE id = ?', [id]);
 
     res.json({ ok: true, leadId });
   } catch (err) {

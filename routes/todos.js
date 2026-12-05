@@ -1,5 +1,5 @@
 const express = require('express');
-const { getDb } = require('../db/init');
+const { getDb } = require('../db');
 const authModule = require('./auth');
 
 const router = express.Router();
@@ -8,8 +8,8 @@ const requireAuth = authModule.requireAuth;
 const PRIORITIES = ['Low', 'Normal', 'High'];
 
 // Admin = Superadmin/Admin, derived from the DB (not trusting the session blob)
-function userIsAdmin(db, userId) {
-  const rows = db.all2(
+async function userIsAdmin(db, userId) {
+  const rows = await db.all2(
     `SELECT r.name FROM roles r
      JOIN user_roles ur ON ur.role_id = r.id
      WHERE ur.user_id = ?`,
@@ -35,7 +35,7 @@ router.get('/', requireAuth, async (req, res) => {
   try {
     const db = await getDb();
     const me = req.session.userId;
-    const admin = userIsAdmin(db, req.session.userId);
+    const admin = await userIsAdmin(db, req.session.userId);
     const scope = req.query.scope || 'mine';
 
     const where = [];
@@ -56,10 +56,10 @@ router.get('/', requireAuth, async (req, res) => {
     let sql = SELECT;
     if (where.length) sql += ' WHERE ' + where.join(' AND ');
     sql += ` ORDER BY t.done ASC,
-             CASE WHEN t.due_date IS NULL OR t.due_date = '' THEN 1 ELSE 0 END ASC,
+             CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END ASC,
              t.due_date ASC, t.id DESC`;
 
-    res.json(db.all2(sql, params));
+    res.json(await db.all2(sql, params));
   } catch (err) {
     console.error('GET /todos error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -71,7 +71,7 @@ router.post('/', requireAuth, async (req, res) => {
   try {
     const db = await getDb();
     const me = req.session.userId;
-    const admin = userIsAdmin(db, req.session.userId);
+    const admin = await userIsAdmin(db, req.session.userId);
 
     const title = (req.body.title || '').toString().trim();
     if (!title) return res.status(400).json({ error: 'Title is required' });
@@ -85,9 +85,9 @@ router.post('/', requireAuth, async (req, res) => {
     const dueDate  = (req.body.dueDate || '').toString().trim() || null;
     const priority = PRIORITIES.includes(req.body.priority) ? req.body.priority : 'Normal';
 
-    db.exec2(
+    await db.exec2(
       `INSERT INTO todos (title, lead_id, deal_id, user_id, due_date, priority, done, created_by, created_at)
-       VALUES (?,?,?,?,?,?,0,?,?)`,
+       VALUES (?,?,?,?,?,?,false,?,?)`,
       [title, leadId, dealId, userId, dueDate, priority, me, new Date().toISOString()]
     );
 
@@ -104,9 +104,9 @@ router.put('/:id', requireAuth, async (req, res) => {
     const db = await getDb();
     const id = Number(req.params.id);
     const me = req.session.userId;
-    const admin = userIsAdmin(db, req.session.userId);
+    const admin = await userIsAdmin(db, req.session.userId);
 
-    const t = db.get2('SELECT * FROM todos WHERE id = ?', [id]);
+    const t = await db.get2('SELECT * FROM todos WHERE id = ?', [id]);
     if (!t) return res.status(404).json({ error: 'Task not found' });
     if (!admin && t.user_id !== me && t.created_by !== me) {
       return res.status(403).json({ error: 'Not allowed' });
@@ -123,7 +123,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       completedAt = done ? new Date().toISOString() : null;
     }
 
-    db.exec2(
+    await db.exec2(
       `UPDATE todos SET title = ?, due_date = ?, priority = ?, done = ?, completed_at = ? WHERE id = ?`,
       [title, dueDate, priority, done, completedAt, id]
     );
@@ -141,15 +141,15 @@ router.delete('/:id', requireAuth, async (req, res) => {
     const db = await getDb();
     const id = Number(req.params.id);
     const me = req.session.userId;
-    const admin = userIsAdmin(db, req.session.userId);
+    const admin = await userIsAdmin(db, req.session.userId);
 
-    const t = db.get2('SELECT * FROM todos WHERE id = ?', [id]);
+    const t = await db.get2('SELECT * FROM todos WHERE id = ?', [id]);
     if (!t) return res.status(404).json({ error: 'Task not found' });
     if (!admin && t.user_id !== me && t.created_by !== me) {
       return res.status(403).json({ error: 'Not allowed' });
     }
 
-    db.exec2('DELETE FROM todos WHERE id = ?', [id]);
+    await db.exec2('DELETE FROM todos WHERE id = ?', [id]);
     res.json({ ok: true });
   } catch (err) {
     console.error('DELETE /todos/:id error:', err);

@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NexusCRM</title>
+
+<!-- PWA -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="NexusCRM">
+<meta name="application-name" content="NexusCRM">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════ CSS VARIABLES ═══════════════ */
+:root {
+  --bg:          #0d0f14;
+  --surface:     #151820;
+  --surface2:    #1c2030;
+  --surface3:    #232840;
+  --border:      #2a2f45;
+  --border2:     #363d5a;
+  --accent:      #4f7cff;
+  --accent2:     #7b5ea7;
+  --accent-glow: rgba(79,124,255,.18);
+  --text:        #e8eaf2;
+  --text2:       #9ba3c4;
+  --text3:       #5c6484;
+  --danger:      #ff4f6a;
+  --warn:        #ffb347;
+  --success:     #3dd68c;
+  --cold:        #64b5f6;
+  --sidebar-w:   240px;
+  --topbar-h:    58px;
+  --radius:      10px;
+  --radius-sm:   6px;
+}
+
+/* ═══════════════ RESET & BASE ═══════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; overflow: hidden; }
+h1,h2,h3,h4 { font-family: 'Syne', sans-serif; }
+button { cursor: pointer; font-family: inherit; }
+input, select, textarea { font-family: inherit; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+/* ═══════════════ LOGIN SCREEN ═══════════════ */
+#login-screen {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 30% 40%, rgba(79,124,255,.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(123,94,167,.07) 0%, transparent 55%),
+              var(--bg);
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.login-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.login-brand { margin-bottom: 28px; text-align: center; }
+.login-brand-icon {
+  width: 56px; height: 56px; margin: 0 auto 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  font-size: 26px; box-shadow: 0 8px 32px rgba(79,124,255,.35);
+}
+.login-brand-name { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.login-brand-name span { color: var(--accent); }
+.login-brand-sub { font-size: 13px; color: var(--text3); margin-top: 4px; }
+.login-card {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 16px; padding: 32px 36px; width: 420px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03);
+}
+.login-card-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.login-card-sub { font-size: 13px; color: var(--text3); margin-bottom: 24px; }
+.login-hint {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+  margin-bottom: 22px; font-size: 12px; color: var(--text2); line-height: 1.75;
+}
+.login-hint strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+.login-hint .cred { display: inline-flex; align-items: center; gap: 4px; }
+.login-hint .badge-role { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: var(--accent-glow); color: var(--accent); border: 1px solid rgba(79,124,255,.25); font-weight: 600; }
+.login-err {
+  background: rgba(255,79,106,.1); border: 1px solid rgba(255,79,106,.3);
+  border-radius: var(--radius-sm); padding: 10px 14px; color: var(--danger);
+  font-size: 13px; margin-bottom: 14px; display: none; align-items: center; gap: 8px;
+}
+.login-err.show { display: flex; }
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 7px; }
+.login-field input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 11px 14px; color: var(--text);
+  font-size: 14px; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.login-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,124,255,.15); }
+.login-btn {
+  width: 100%; background: var(--accent); color: #fff; border: none;
+  border-radius: var(--radius-sm); padding: 12px; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px;
+}
+.login-btn:hover { background: #3a68ff; box-shadow: 0 0 24px rgba(79,124,255,.4); transform: translateY(-1px); }
+.login-btn:active { transform: translateY(0); }
+
+/* ═══════════════ APP LAYOUT ═══════════════ */
+#app { display: none; grid-template-columns: var(--sidebar-w) 1fr; grid-template-rows: var(--topbar-h) 1fr; height: 100vh; }
+#app.visible { display: grid; }
+
+/* ═══════════════ SIDEBAR ═══════════════ */
+#sidebar {
+  grid-row: 1 / 3; background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sidebar-logo {
+  padding: 18px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+.logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg,var(--accent),var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.logo-text { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.5px; }
+.logo-text span { color: var(--accent); }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 10px; }
+.nav-section { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text3); padding: 10px 10px 4px; margin-top: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  color: var(--text2); font-size: 13.5px; font-weight: 500;
+  cursor: pointer; transition: all .15s; margin-bottom: 2px;
+  border: 1px solid transparent; user-select: none;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-glow); color: var(--accent); border-color: rgba(79,124,255,.25); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge { margin-left: auto; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; min-width: 20px; text-align: center; }
+.nav-badge.gray { background: var(--surface3); color: var(--text2); }
+.sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--border); flex-shrink: 0; }
+.sidebar-user { display: flex; align-items: center; gap: 10px; }
+.sidebar-user-info { flex: 1; min-width: 0; }
+.sidebar-user-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-user-role { font-size: 10px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+
+/* ═══════════════ TOPBAR ═══════════════ */
+#topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 14px;
+}
+.topbar-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; flex: 1; }
+.topbar-search {
+  flex: 0 0 260px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 7px 12px 7px 34px; color: var(--text);
+  font-size: 13px; outline: none; transition: border-color .15s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235c6484' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 10px center;
+}
+.topbar-search:focus { border-color: var(--accent); }
+.topbar-user-pill {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 6px 14px 6px 8px;
+}
+.topbar-user-pill .user-name { font-size: 13px; font-weight: 600; }
+.topbar-user-pill .user-role { font-size: 10px; color: var(--text3); }
+
+/* ═══════════════ MAIN ═══════════════ */
+#main { overflow-y: auto; padding: 24px; background: var(--bg); }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ═══════════════ AVATAR ═══════════════ */
+.avatar {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+}
+.avatar.sm { width: 22px; height: 22px; font-size: 9px; }
+.avatar.lg { width: 36px; height: 36px; font-size: 13px; }
+
+/* ═══════════════ CARDS ═══════════════ */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.card-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; flex: 1; }
+.card-body { padding: 18px; }
+
+/* ═══════════════ STAT CARDS ═══════════════ */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 22px; position: relative; overflow: hidden;
+  transition: border-color .15s, transform .15s;
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--c, var(--accent)); }
+.stat-card::after { content: var(--ico,''); position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 32px; opacity: .12; pointer-events: none; }
+.stat-label { font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; line-height: 1; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 5px; }
+
+/* Currency summary cards (deal totals) — fluid grid + smaller wrap-friendly amount */
+.cur-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.cur-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; position: relative; overflow: hidden; }
+.cur-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #50e8a0; }
+.cur-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; line-height: 1.15; margin: 6px 0 5px; overflow-wrap: anywhere; }
+
+/* ═══════════════ BUTTONS ═══════════════ */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; border: none; transition: all .15s; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.btn-primary   { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #3a68ff; box-shadow: 0 0 18px rgba(79,124,255,.35); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+.btn-secondary:hover { background: var(--surface3); border-color: var(--accent); color: var(--accent); }
+.btn-danger    { background: rgba(255,79,106,.1); color: var(--danger); border: 1px solid rgba(255,79,106,.25); }
+.btn-danger:hover { background: rgba(255,79,106,.2); }
+.btn-success   { background: rgba(61,214,140,.1); color: var(--success); border: 1px solid rgba(61,214,140,.25); }
+.btn-success:hover { background: rgba(61,214,140,.2); }
+.btn-warn      { background: rgba(255,179,71,.1); color: var(--warn); border: 1px solid rgba(255,179,71,.3); }
+.btn-sm  { padding: 5px 11px; font-size: 12px; }
+.btn-xs  { padding: 3px 8px; font-size: 11px; }
+.btn-icon{ padding: 7px; border-radius: var(--radius-sm); }
+
+/* ═══════════════ BADGES ═══════════════ */
+.badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .2px; }
+.badge-cold         { background: rgba(100,181,246,.12); color: var(--cold);    border: 1px solid rgba(100,181,246,.28); }
+.badge-warm         { background: rgba(255,179,71,.12);  color: var(--warn);    border: 1px solid rgba(255,179,71,.28); }
+.badge-hot          { background: rgba(255,79,106,.12);  color: #ff4f6a;        border: 1px solid rgba(255,79,106,.28); }
+.badge-contacted    { background: rgba(79,124,255,.1);   color: #7ba3ff;        border: 1px solid rgba(79,124,255,.22); }
+.badge-qualified    { background: rgba(61,214,140,.1);   color: var(--success); border: 1px solid rgba(61,214,140,.22); }
+.badge-disqualified { background: rgba(255,79,106,.1);   color: var(--danger);  border: 1px solid rgba(255,79,106,.22); }
+.badge-progressing  { background: rgba(123,94,167,.12);  color: #b085e8;        border: 1px solid rgba(123,94,167,.28); }
+.badge-converted    { background: rgba(61,214,140,.18);  color: #50e8a0;        border: 1px solid rgba(61,214,140,.38); }
+.badge-lost         { background: rgba(150,150,150,.1);  color: #888;           border: 1px solid rgba(150,150,150,.22); }
+.badge-quoted       { background: rgba(255,179,71,.12);  color: var(--warn);    border: 1px solid rgba(255,179,71,.28); }
+
+/* ═══════════════ TABLE ═══════════════ */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { text-align: left; padding: 11px 14px; font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--text3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.data-table td { padding: 13px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr { transition: background .12s; cursor: pointer; }
+.data-table tbody tr:hover { background: var(--surface2); }
+
+/* ═══════════════ FORMS ═══════════════ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+.form-control { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; color: var(--text); font-size: 13px; outline: none; transition: border-color .15s; width: 100%; }
+.form-control:focus { border-color: var(--accent); }
+.form-control option { background: var(--surface2); }
+textarea.form-control { resize: vertical; min-height: 80px; }
+
+/* ═══════════════ MODAL ═══════════════ */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(5px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; width: 620px; max-width: 96vw; max-height: 92vh; overflow-y: auto; transform: translateY(22px); transition: transform .22s; box-shadow: 0 28px 72px rgba(0,0,0,.65); }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal.lg { width: 880px; }
+.modal.sm { width: 440px; }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; flex: 1; }
+.modal-close { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border2); color: var(--text2); font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .15s; }
+.modal-close:hover { background: rgba(255,79,106,.15); color: var(--danger); border-color: rgba(255,79,106,.3); }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: var(--surface); }
+
+/* ═══════════════ KANBAN ═══════════════ */
+.kanban { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; }
+.kanban::-webkit-scrollbar { height: 5px; }
+.kanban-col { min-width: 210px; flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 200px); }
+.kanban-col-header { padding: 11px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.kanban-col-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; flex: 1; }
+.kanban-count { background: var(--surface3); color: var(--text2); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.kanban-col-body { padding: 8px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.kanban-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 12px; cursor: pointer; transition: all .15s; }
+.kanban-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.kanban-card-name { font-weight: 600; font-size: 12.5px; margin-bottom: 7px; line-height: 1.3; }
+.kanban-card-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.kanban-empty { text-align: center; padding: 18px 10px; color: var(--text3); font-size: 12px; }
+
+/* ═══════════════ TIMELINE ═══════════════ */
+.timeline { display: flex; flex-direction: column; }
+.tl-item { display: flex; gap: 14px; padding-bottom: 22px; position: relative; }
+.tl-item::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 1px; background: var(--border); }
+.tl-item:last-child::before { display: none; }
+.tl-dot { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; background: var(--surface2); border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 12px; z-index: 1; }
+.tl-dot.action   { border-color: var(--accent); background: rgba(79,124,255,.1); }
+.tl-dot.response { border-color: var(--success); background: rgba(61,214,140,.1); }
+.tl-content { flex: 1; padding-top: 3px; }
+.tl-title { font-weight: 600; font-size: 13px; }
+.tl-desc { font-size: 12.5px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+.tl-next { font-size: 11.5px; color: var(--accent); margin-top: 4px; }
+.tl-counter { font-size: 11.5px; color: var(--success); margin-top: 4px; }
+.tl-meta { font-size: 11px; color: var(--text3); margin-top: 5px; display: flex; gap: 10px; }
+
+/* ═══════════════ CHIPS ═══════════════ */
+.chips-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--border2); font-size: 12px; font-weight: 500; }
+.chip-x { cursor: pointer; color: var(--text3); font-size: 14px; line-height: 1; transition: color .12s; }
+.chip-x:hover { color: var(--danger); }
+
+/* ═══════════════ ROLE CHECKBOXES ═══════════════ */
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.role-check { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border); cursor: pointer; transition: border-color .15s; }
+.role-check:hover { border-color: var(--border2); }
+.role-check.on { border-color: var(--accent); background: rgba(79,124,255,.06); }
+.role-check input { accent-color: var(--accent); width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; cursor: pointer; }
+.role-name { font-size: 13px; font-weight: 500; }
+.role-desc { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+/* ═══════════════ MISC ═══════════════ */
+.section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.section-title  { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; flex: 1; }
+.filters-bar    { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-select  { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px; color: var(--text); font-size: 13px; outline: none; cursor: pointer; transition: border-color .15s; }
+.filter-select:focus { border-color: var(--accent); }
+.view-tabs { display: flex; gap: 4px; }
+.view-tab { padding: 6px 13px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; cursor: pointer; background: var(--surface2); border: 1px solid var(--border); color: var(--text3); transition: all .12s; }
+.view-tab.active { background: var(--accent-glow); color: var(--accent); border-color: rgba(79,124,255,.3); }
+.charts-grid    { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-wrap     { position: relative; height: 210px; }
+.detail-grid    { display: grid; grid-template-columns: 1fr 340px; gap: 18px; }
+.owner-list     { display: flex; flex-direction: column; gap: 11px; }
+.owner-row      { display: flex; align-items: center; gap: 10px; }
+.owner-bar-bg   { flex: 1; height: 6px; background: var(--surface3); border-radius: 99px; overflow: hidden; }
+.owner-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width .4s; }
+.empty-state    { text-align: center; padding: 48px 20px; color: var(--text3); }
+.empty-icon     { font-size: 40px; margin-bottom: 12px; }
+.user-status    { display: flex; align-items: center; gap: 6px; }
+.status-dot     { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-on  { background: var(--success); }
+.dot-off { background: var(--text3); }
+.rpill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 600; background: var(--surface3); color: var(--text2); border: 1px solid var(--border2); margin: 1px; }
+.rpill.sa  { background: rgba(255,179,71,.1); color: var(--warn);    border-color: rgba(255,179,71,.28); }
+.rpill.crm { background: rgba(79,124,255,.1); color: #7ba3ff;        border-color: rgba(79,124,255,.22); }
+.divider    { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* ═══════════════ TOAST ═══════════════ */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 14px 18px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,.5); z-index: 9999; transform: translateY(70px); opacity: 0; transition: all .3s cubic-bezier(.34,1.56,.64,1); max-width: 320px; pointer-events: none; }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-icon { font-size: 18px; flex-shrink: 0; }
+.toast-msg { font-size: 13px; line-height: 1.4; }
+
+/* ═══════════════ CONFIRM DIALOG ═══════════════ */
+.confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.68); display: flex; align-items: center; justify-content: center; z-index: 2000; backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.confirm-overlay.open { opacity: 1; pointer-events: all; }
+.confirm-box { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 30px 28px; width: 390px; box-shadow: 0 24px 60px rgba(0,0,0,.6); text-align: center; }
+.confirm-ico   { font-size: 36px; margin-bottom: 14px; }
+.confirm-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.confirm-msg   { font-size: 13px; color: var(--text2); margin-bottom: 24px; line-height: 1.55; }
+.confirm-btns  { display: flex; gap: 10px; justify-content: center; }
+
+/* ═══════════════ RESPONSIVE ═══════════════ */
+@media (max-width: 1100px) {
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .charts-grid { grid-template-columns: 1fr; }
+  .detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  :root { --sidebar-w: 60px; }
+  .nav-item span, .logo-text, .nav-section, .sidebar-user-info { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="login-brand-icon">⚡</div>
+      <div class="login-brand-name">Nexus<span>CRM</span></div>
+      <div class="login-brand-sub">Customer Relationship Management</div>
+    </div>
+    <div class="login-card">
+      <div class="login-card-title">Welcome back</div>
+      <div class="login-card-sub">Sign in to your account to continue</div>
+      <div class="login-hint">
+        <strong>Demo credentials</strong>
+        <span class="cred">superadmin / admin123 <span class="badge-role">Superadmin</span></span><br>
+        <span class="cred">john / john123 <span class="badge-role">CRM Exec</span></span> &nbsp;·&nbsp;
+        <span class="cred">sarah / sarah123 <span class="badge-role">Presales</span></span><br>
+        <span class="cred">mike / mike123 <span class="badge-role">Tech Lead</span></span> &nbsp;·&nbsp;
+        <span class="cred">emma / emma123 <span class="badge-role">Acct Mgr</span></span><br>
+        <span class="cred">david / david123 <span class="badge-role">Lead Coll.</span></span> &nbsp;·&nbsp;
+        <span class="cred">lisa / lisa123 <span class="badge-role">DB Coll.</span></span>
+      </div>
+      <div class="login-err" id="login-err">⚠️ <span id="login-err-msg"></span></div>
+      <div class="login-field">
+        <label>Username</label>
+        <input id="login-user" placeholder="e.g. superadmin" autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label>Password</label>
+        <input id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="login-btn" onclick="doLogin()">
+        Sign in <span style="font-size:16px;margin-left:2px">→</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">Nexus<span>CRM</span></div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" data-page="tasks"><span class="nav-icon">✅</span><span>My Tasks</span><span class="nav-badge" id="badge-tasks" style="display:none">0</span></div>
+      <div class="nav-item" data-page="allleads" id="nav-allleads"><span class="nav-icon">🎯</span><span>All Leads</span><span class="nav-badge" id="badge-leads">0</span></div>
+      <div class="nav-item" data-page="myleads"><span class="nav-icon">👤</span><span>My Leads</span></div>
+      <div class="nav-section">Operations</div>
+      <div class="nav-item" data-page="database"><span class="nav-icon">🗄️</span><span>Database Pool</span><span class="nav-badge gray" id="badge-db">0</span></div>
+      <div class="nav-item" data-page="deals"><span class="nav-icon">💰</span><span>Deals</span><span class="nav-badge" id="badge-deals">0</span></div>
+      <div class="nav-item" data-page="pipeline"><span class="nav-icon">📋</span><span>Pipeline</span></div>
+      <div class="nav-section" id="admin-section" style="display:none">Admin</div>
+      <div class="nav-item" data-page="users" id="nav-users" style="display:none"><span class="nav-icon">⚙️</span><span>User Management</span></div>
+      <div class="nav-section">Analytics</div>
+      <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span><span>Reports</span></div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sb-av">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sb-name">—</div>
+          <div class="sidebar-user-role" id="sb-role">—</div>
+        </div>
+        <button class="btn btn-secondary btn-xs" onclick="doLogout()" title="Logout" style="flex-shrink:0">⎋</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <input class="topbar-search" id="global-search" placeholder="Search leads…">
+    <div class="topbar-user-pill">
+      <div class="avatar" id="tb-av">?</div>
+      <div>
+        <div class="user-name" id="tb-name">—</div>
+        <div class="user-role" id="tb-role">—</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid" id="dash-stats"></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>✅</span><div class="card-title">My Tasks — Today &amp; Overdue</div>
+          <span style="margin-left:auto"><button class="btn btn-secondary btn-sm" onclick="go('tasks')">View all →</button></span>
+        </div>
+        <div class="card-body" id="dash-tasks"></div>
+      </div>
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-header"><span>🌡️</span><div class="card-title">Lead Temperature</div></div>
+          <div class="card-body"><div class="chart-wrap"><canvas id="tempChart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span>📊</span><div class="card-title">Status Breakdown</div></div>
+          <div class="card-body"><div class="chart-wrap"><canvas id="statusChart"></canvas></div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>📦</span><div class="card-title">Leads by Product / Services</div></div>
+        <div class="card-body"><div class="chart-wrap" style="height:260px"><canvas id="productChart"></canvas></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div class="card">
+          <div class="card-header"><span>💰</span><div class="card-title">Closed Deals by Currency</div></div>
+          <div class="card-body" id="dash-deals-currency"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span>🏆</span><div class="card-title">Top Contributors (Closed Value)</div></div>
+          <div class="card-body" id="dash-contrib" style="max-height:260px;overflow-y:auto"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-header"><span>👥</span><div class="card-title">Leads per Owner</div></div>
+          <div class="card-body" id="dash-owners"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span>🔥</span><div class="card-title">Recent Activity</div></div>
+          <div class="card-body" id="dash-activity" style="max-height:240px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ALL LEADS ── -->
+    <div class="page" id="page-allleads">
+      <div class="section-header">
+        <div class="section-title">All Leads</div>
+        <button class="btn btn-primary" onclick="openLeadModal()">＋ Add Lead</button>
+      </div>
+      <div class="filters-bar">
+        <select class="filter-select" id="f-status" onchange="renderLeads()">
+          <option value="">All Statuses</option>
+          <option>Contacted</option><option>Qualified</option><option>Disqualified</option>
+          <option>Progressing</option><option>Converted</option><option>Lost</option><option>Quoted</option>
+        </select>
+        <select class="filter-select" id="f-temp" onchange="renderLeads()">
+          <option value="">All Temps</option><option>Cold</option><option>Warm</option><option>Hot</option>
+        </select>
+        <select class="filter-select" id="f-owner" onchange="renderLeads()"><option value="">All Owners</option></select>
+        <div class="view-tabs" style="margin-left:auto">
+          <div class="view-tab active" id="vt-table"  onclick="setView('table')">⊞ Table</div>
+          <div class="view-tab"        id="vt-kanban" onclick="setView('kanban')">⣿ Kanban</div>
+        </div>
+      </div>
+      <div id="leads-wrap"></div>
+    </div>
+
+    <!-- ── MY LEADS ── -->
+    <div class="page" id="page-myleads">
+      <div class="section-header"><div class="section-title">My Leads</div></div>
+      <div id="myleads-wrap"></div>
+    </div>
+
+    <!-- ── DATABASE POOL ── -->
+    <div class="page" id="page-database">
+      <div class="section-header">
+        <div class="section-title">Database Pool</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="downloadDbTemplate()">⬇️ CSV Template</button>
+          <button class="btn btn-secondary" onclick="$('csv-file').click()">📤 Import CSV</button>
+          <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none" onchange="handleCsvFile(event)">
+          <button class="btn btn-primary" onclick="openDbModal()">＋ Add Record</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="padding:0;overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="db-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MY TASKS ── -->
+    <div class="page" id="page-tasks">
+      <div class="section-header">
+        <div class="section-title">My Tasks</div>
+        <div id="tasks-scope-wrap" style="display:none">
+          <select class="form-control" id="tasks-scope" style="width:auto;padding:7px 12px" onchange="renderTasks()"></select>
+        </div>
+      </div>
+
+      <!-- Quick add -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+            <div style="flex:2;min-width:200px">
+              <label class="form-label">New task</label>
+              <input class="form-control" id="todo-title" placeholder="e.g. Call client about proposal" onkeydown="if(event.key==='Enter')addTodo()">
+            </div>
+            <div style="flex:1;min-width:130px">
+              <label class="form-label">Link to lead (optional)</label>
+              <select class="form-control" id="todo-lead"></select>
+            </div>
+            <div>
+              <label class="form-label">Due</label>
+              <input type="date" class="form-control" id="todo-due">
+            </div>
+            <div>
+              <label class="form-label">Priority</label>
+              <select class="form-control" id="todo-priority"><option>Low</option><option selected>Normal</option><option>High</option></select>
+            </div>
+            <button class="btn btn-primary" onclick="addTodo()">＋ Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tasks-body"></div>
+    </div>
+
+    <!-- ── DEALS ── -->
+    <div class="page" id="page-deals">
+      <div class="section-header">
+        <div class="section-title">Deals</div>
+        <button class="btn btn-primary" onclick="openDealModal()">＋ New Deal</button>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>💱</span><div class="card-title">Closed Value by Currency</div>
+          <span style="margin-left:auto;font-size:11px;color:var(--text3)">Quoted · Negotiated · Invoiced · Invoice Paid</span>
+        </div>
+        <div class="card-body" id="deals-currency-summary"></div>
+      </div>
+      <div class="card">
+        <div style="padding:0;overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Lead</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="deals-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PIPELINE ── -->
+    <div class="page" id="page-pipeline">
+      <div class="section-header"><div class="section-title">Pipeline View</div></div>
+      <div id="pipeline-wrap"></div>
+    </div>
+    <!-- ── USER MANAGEMENT ── -->
+    <div class="page" id="page-users">
+      <div class="section-header">
+        <div class="section-title">User Management</div>
+        <button class="btn btn-primary" onclick="openUserModal()">＋ Add User</button>
+      </div>
+      <div class="card">
+        <div style="padding:0">
+          <table class="data-table">
+            <thead><tr><th>User</th><th>Username</th><th>Email</th><th>Roles</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORTS ── -->
+    <div class="page" id="page-reports">
+      <div class="section-header"><div class="section-title">Reports</div></div>
+
+      <!-- Date-range closed amount -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>💰</span><div class="card-title">Closed Amount (by date range)</div>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label style="font-size:11px;color:var(--text3)">From</label>
+            <input type="date" class="form-control" id="rep-from" style="width:auto;padding:6px 10px" onchange="renderReports()">
+            <label style="font-size:11px;color:var(--text3)">To</label>
+            <input type="date" class="form-control" id="rep-to" style="width:auto;padding:6px 10px" onchange="renderReports()">
+            <button class="btn btn-secondary btn-sm" onclick="clearRepDates()">Clear</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:12px">
+            "Closed" = deals at stage Quoted, Negotiated, Invoiced or Invoice Paid. Totals are shown per currency (never mixed).
+          </div>
+          <div style="overflow-x:auto">
+            <table class="data-table">
+              <thead><tr><th>Currency</th><th>Deals</th><th>Quoted</th><th>Negotiated</th><th>Invoiced</th><th>Invoice Paid</th><th>Total Closed</th><th>Collected</th></tr></thead>
+              <tbody id="report-closed-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contributor evaluation -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>🏆</span><div class="card-title">Contributor Evaluation — Closed Deal Value</div></div>
+        <div style="padding:0;overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Contributor</th><th>Deals</th><th>Closed Value (per currency)</th></tr></thead>
+            <tbody id="report-contrib-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="report-stats"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-header"><span>📦</span><div class="card-title">Report by Product / Services</div></div>
+        <div style="padding:0;overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Product / Services</th><th>Total</th><th>Hot</th><th>Quoted</th><th>Progressing</th><th>Converted</th><th>Lost</th><th>Win Rate</th></tr></thead>
+            <tbody id="report-product-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-header"><span>📋</span><div class="card-title">All Leads Summary</div></div>
+        <div style="padding:0;overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Lead</th><th>Product / Services</th><th>Status</th><th>Temp</th><th>Source</th><th>Owners</th><th>Activity</th></tr></thead>
+            <tbody id="report-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════ -->
+
+<!-- Lead Form Modal -->
+<div class="modal-overlay" id="mo-lead">
+  <div class="modal lg">
+    <div class="modal-header">
+      <div class="modal-title" id="lead-modal-title">Add Lead</div>
+      <div class="modal-close" onclick="closeModal('mo-lead')">✕</div>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="lf-id">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Name / Company *</label><input class="form-control" id="lf-name" placeholder="e.g. Acme Corp"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="lf-email" placeholder="contact@company.com"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" id="lf-phone" placeholder="+1-555-0000"></div>
+        <div class="form-group"><label class="form-label">Source</label>
+          <select class="form-control" id="lf-source"><option>Cold Call</option><option>Cold Email</option><option>Database Conversion</option><option>Referral</option><option>Website</option><option>Event</option><option>Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Temperature</label>
+          <select class="form-control" id="lf-temp"><option>Cold</option><option>Warm</option><option>Hot</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-control" id="lf-status"><option>Contacted</option><option>Qualified</option><option>Disqualified</option><option>Progressing</option><option>Converted</option><option>Lost</option><option>Quoted</option></select>
+        </div>
+        <div class="form-group full"><label class="form-label">Product / Services</label><input class="form-control" id="lf-product" list="product-list" placeholder="e.g. CRM Software"></div>
+        <div class="form-group full">
+          <label class="form-label">Stakeholders</label>
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <select class="form-control" id="lf-stk-sel" style="flex:1"></select>
+            <button type="button" class="btn btn-secondary" onclick="addLeadStk()">＋ Add</button>
+          </div>
+          <div class="chips-list" id="lf-stk-chips"></div>
+        </div>
+        <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-control" id="lf-notes" rows="3" placeholder="Additional notes…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-lead')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLead()">💾 Save Lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lead Detail Modal -->
+<div class="modal-overlay" id="mo-detail">
+  <div class="modal lg">
+    <div class="modal-header">
+      <div class="modal-title" id="det-title">Lead</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" id="det-edit-btn">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" id="det-del-btn">🗑️ Delete</button>
+        <div class="modal-close" onclick="closeModal('mo-detail')">✕</div>
+      </div>
+    </div>
+    <div class="modal-body" id="det-body"></div>
+  </div>
+</div>
+
+<!-- Action / Response Modal -->
+<div class="modal-overlay" id="mo-act">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="act-title">Log Action</div>
+      <div class="modal-close" onclick="closeModal('mo-act')">✕</div>
+    </div>
+    <div class="modal-body" id="act-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-act')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveActivity()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DB Record Modal -->
+<div class="modal-overlay" id="mo-db">
+  <div class="modal sm">
+    <div class="modal-header">
+      <div class="modal-title" id="db-modal-title">Add Database Record</div>
+      <div class="modal-close" onclick="closeModal('mo-db')">✕</div>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="db-id">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Name / Company *</label><input class="form-control" id="db-name" placeholder="Company or person name"></div>
+        <div class="form-group"><label class="form-label">Name of Contact Person</label><input class="form-control" id="db-contact" placeholder="e.g. John Smith"></div>
+        <div class="form-group"><label class="form-label">Designation</label><input class="form-control" id="db-designation" placeholder="e.g. Procurement Head"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="db-email"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" id="db-phone"></div>
+        <div class="form-group full"><label class="form-label">Industry</label><input class="form-control" id="db-industry" placeholder="e.g. Manufacturing"></div>
+        <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-control" id="db-notes" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-db')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDbRec()">💾 Save Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- Convert-to-Lead Modal -->
+<div class="modal-overlay" id="mo-convert">
+  <div class="modal sm">
+    <div class="modal-header">
+      <div class="modal-title">⚡ Convert to Lead</div>
+      <div class="modal-close" onclick="closeModal('mo-convert')">✕</div>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cv-id">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.5">
+        <span id="cv-name" style="font-weight:600;color:var(--text)"></span> will become a new lead. Choose the product / service this lead is for.
+      </p>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label">Product / Services *</label>
+          <input class="form-control" id="cv-product" list="product-list" placeholder="e.g. CRM Software">
+        </div>
+        <div class="form-group"><label class="form-label">Temperature</label>
+          <select class="form-control" id="cv-temp"><option>Cold</option><option>Warm</option><option>Hot</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-control" id="cv-status"><option>Contacted</option><option>Qualified</option><option>Progressing</option><option>Quoted</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-convert')">Cancel</button>
+      <button class="btn btn-success" onclick="doConvert()">⚡ Convert</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shared product/services suggestions -->
+<datalist id="product-list"></datalist>
+
+<!-- Deal Modal -->
+<div class="modal-overlay" id="mo-deal">
+  <div class="modal sm">
+    <div class="modal-header">
+      <div class="modal-title" id="deal-modal-title">New Deal</div>
+      <div class="modal-close" onclick="closeModal('mo-deal')">✕</div>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="deal-id">
+      <input type="hidden" id="deal-lead-id">
+      <div class="form-grid">
+        <div class="form-group full" id="deal-lead-row">
+          <label class="form-label">Lead *</label>
+          <select class="form-control" id="deal-lead-sel"></select>
+        </div>
+        <div class="form-group full" id="deal-lead-fixed" style="display:none">
+          <label class="form-label">Lead</label>
+          <div id="deal-lead-name" style="font-weight:600;padding:4px 0"></div>
+        </div>
+        <div class="form-group full"><label class="form-label">Product / Services *</label><input class="form-control" id="deal-product" list="product-list" placeholder="e.g. CRM Software"></div>
+        <div class="form-group"><label class="form-label">Deal Value *</label><input type="number" min="0" step="any" class="form-control" id="deal-value" placeholder="0.00" oninput="updateDealPayStatusLabel()"></div>
+        <div class="form-group"><label class="form-label">Currency</label>
+          <select class="form-control" id="deal-currency" onchange="updateDealPayStatusLabel()"></select>
+        </div>
+        <div class="form-group"><label class="form-label">Stage</label>
+          <select class="form-control" id="deal-stage" onchange="updateDealFormVisibility()"></select>
+        </div>
+        <div class="form-group"><label class="form-label">Deal Date</label>
+          <input type="date" class="form-control" id="deal-date">
+        </div>
+        <div class="form-group full" id="deal-pay-row" style="display:none">
+          <label class="form-label">🧾 Invoice — Amount Collected</label>
+          <input type="number" min="0" step="any" class="form-control" id="deal-paid" placeholder="0.00" oninput="onPaidInput()">
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary btn-xs" onclick="setPaid('none')">Unpaid</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="setPaid('full')">✅ Mark Fully Paid</button>
+          </div>
+          <div id="deal-pay-status" style="font-size:12px;margin-top:8px;font-weight:600"></div>
+          <div style="font-size:10.5px;color:var(--text3);margin-top:4px">Enter any amount less than the deal value to mark it <b>Partially Paid</b>.</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-deal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDeal()">💾 Save Deal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Deal Detail / Timeline Modal -->
+<div class="modal-overlay" id="mo-deal-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="deald-title">Deal</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" id="deald-edit-btn">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" id="deald-del-btn">🗑️ Delete</button>
+        <div class="modal-close" onclick="closeModal('mo-deal-detail')">✕</div>
+      </div>
+    </div>
+    <div class="modal-body" id="deald-body"></div>
+  </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="mo-user">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="user-modal-title">Add User</div>
+      <div class="modal-close" onclick="closeModal('mo-user')">✕</div>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="uf-id">
+      <div class="form-grid" style="margin-bottom:20px">
+        <div class="form-group"><label class="form-label">Username *</label><input class="form-control" id="uf-username" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label">Full Name *</label><input class="form-control" id="uf-fullname"></div>
+        <div class="form-group"><label class="form-label">Email *</label><input type="email" class="form-control" id="uf-email"></div>
+        <div class="form-group"><label class="form-label">Initials <span style="color:var(--text3);font-weight:400;text-transform:none">(auto)</span></label><input class="form-control" id="uf-initials" maxlength="3" placeholder="e.g. JM"></div>
+        <div class="form-group"><label class="form-label">Password <span id="pw-note" style="color:var(--text3);font-weight:400;text-transform:none;font-size:10px">(required)</span></label><input type="password" class="form-control" id="uf-pw" autocomplete="new-password"></div>
+        <div class="form-group"><label class="form-label">Account Status</label>
+          <select class="form-control" id="uf-active"><option value="1">✅ Active</option><option value="0">⛔ Inactive</option></select>
+        </div>
+      </div>
+      <div class="form-label" style="margin-bottom:10px">Assign Roles *</div>
+      <div class="role-grid" id="role-grid"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">💾 Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay" id="conf-overlay">
+  <div class="confirm-box">
+    <div class="confirm-ico" id="conf-ico">⚠️</div>
+    <div class="confirm-title" id="conf-title">Are you sure?</div>
+    <div class="confirm-msg"   id="conf-msg"></div>
+    <div class="confirm-btns">
+      <button class="btn btn-secondary" onclick="closeConfirm(false)">Cancel</button>
+      <button class="btn btn-danger"    id="conf-ok" onclick="closeConfirm(true)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toast-icon">✅</span>
+  <span class="toast-msg"  id="toast-msg">Done</span>
+</div>
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════ -->
+<script>
+'use strict';
+/* ─────────────── STATE ─────────────── */
+let ME          = null;
+let ALL_USERS   = [];
+let ALL_ROLES   = [];
+let leadsCache  = [];
+let dbCache     = [];
+let dealsCache  = [];
+let todosCache  = [];
+let leadView    = 'table';
+let editStk     = [];       // stakeholders during lead edit
+let actLeadId   = null;
+let actType     = null;
+let _detailLeadId = null;
+let _detailLead   = null;
+let _dealDetailId = null;
+let tChart      = null;
+let sChart      = null;
+let pChart      = null;
+let convertId   = null;
+
+// Default product/services suggestions (datalist also learns from existing leads)
+const BASE_PRODUCTS = ['CRM Software','Cloud Hosting','Consulting Services','Mobile App Development','Data Analytics'];
+
+function allProducts() {
+  const set = new Set(BASE_PRODUCTS);
+  leadsCache.forEach(l => { if (l.product && l.product.trim()) set.add(l.product.trim()); });
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+
+function refreshProductDatalist() {
+  const dl = $('product-list');
+  if (dl) dl.innerHTML = allProducts().map(p => `<option value="${esc(p)}"></option>`).join('');
+}
+
+const STATUSES  = ['Contacted','Qualified','Disqualified','Progressing','Converted','Lost','Quoted'];
+const SCOL      = { Contacted:'#4f7cff', Qualified:'#3dd68c', Disqualified:'#ff4f6a', Progressing:'#7b5ea7', Converted:'#50e8a0', Lost:'#888', Quoted:'#ffb347' };
+
+/* ─────────────── DEALS / MONEY ─────────────── */
+const DEAL_STAGES   = ['Quoted','Negotiated','Invoiced','Invoice Paid','Lost'];
+const CLOSED_STAGES = ['Quoted','Negotiated','Invoiced','Invoice Paid'];   // Lost excluded
+const PAY_STATUSES  = ['Unpaid','Partially Paid','Fully Paid'];
+const DEAL_SCOL     = { 'Quoted':'#ffb347','Negotiated':'#7b5ea7','Invoiced':'#4f7cff','Invoice Paid':'#50e8a0','Lost':'#888' };
+
+// Common currencies (any code can still be typed/stored). symbol used for display only.
+const CURRENCIES = [
+  { code:'NGN', symbol:'₦' }, { code:'USD', symbol:'$' }, { code:'EUR', symbol:'€' },
+  { code:'INR', symbol:'₹' }, { code:'GBP', symbol:'£' }, { code:'ZAR', symbol:'R' },
+  { code:'KES', symbol:'KSh' }, { code:'GHS', symbol:'₵' }, { code:'AED', symbol:'د.إ' },
+  { code:'CAD', symbol:'C$' }, { code:'AUD', symbol:'A$' }, { code:'JPY', symbol:'¥' },
+  { code:'CNY', symbol:'¥' }
+];
+const CUR_SYMBOL = Object.fromEntries(CURRENCIES.map(c => [c.code, c.symbol]));
+
+function curSymbol(code) { return CUR_SYMBOL[code] || (code ? code + ' ' : ''); }
+function fmtMoney(value, currency) {
+  const n = Number(value || 0);
+  const s = n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return `${curSymbol(currency)}${s}`;
+}
+function isClosedStage(stage) { return CLOSED_STAGES.includes(stage); }
+
+const dealStageBadge = s =>
+  `<span class="badge" style="background:${(DEAL_SCOL[s]||'#888')}22;color:${DEAL_SCOL[s]||'#aaa'};border:1px solid ${(DEAL_SCOL[s]||'#888')}55">${esc(s)}</span>`;
+
+/* ─────────────── HELPERS ─────────────── */
+const $   = id => document.getElementById(id);
+const esc = s  => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fd  = d  => d ? new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
+const fdt = d  => d ? new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const av  = (init, sz=28, fs=11) =>
+  `<div class="avatar" style="width:${sz}px;height:${sz}px;font-size:${fs}px;flex-shrink:0">${esc(init||'?')}</div>`;
+
+const tempBadge = t => ({
+  Cold: `<span class="badge badge-cold">❄️ Cold</span>`,
+  Warm: `<span class="badge badge-warm">🌤️ Warm</span>`,
+  Hot:  `<span class="badge badge-hot">🔥 Hot</span>`
+}[t] || `<span class="badge">${esc(t)}</span>`);
+
+const statusBadge = s =>
+  `<span class="badge badge-${(s||'').toLowerCase()}">${esc(s)}</span>`;
+
+const emptyHTML = (ico, txt) =>
+  `<div class="empty-state"><div class="empty-icon">${ico}</div><div>${esc(txt)}</div></div>`;
+
+function toast(msg, icon='✅') {
+  $('toast-icon').textContent = icon;
+  $('toast-msg').textContent  = msg;
+  $('toast').classList.add('show');
+  setTimeout(() => $('toast').classList.remove('show'), 3200);
+}
+function openModal(id)  { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+
+let _confRes = null;
+function confirm2(msg, title='Confirm', ico='⚠️', okTxt='Confirm', okCls='btn-danger') {
+  return new Promise(res => {
+    _confRes = res;
+    $('conf-title').textContent = title;
+    $('conf-msg').textContent   = msg;
+    $('conf-ico').textContent   = ico;
+    $('conf-ok').textContent    = okTxt;
+    $('conf-ok').className      = 'btn ' + okCls;
+    $('conf-overlay').classList.add('open');
+  });
+}
+function closeConfirm(v) {
+  $('conf-overlay').classList.remove('open');
+  if (_confRes) { _confRes(v); _confRes = null; }
+}
+
+async function api(method, path, body) {
+  const o = { method, credentials: 'include', cache: 'no-store', headers: {'Content-Type':'application/json'} };
+  if (body) o.body = JSON.stringify(body);
+  const r = await fetch('/api' + path, o);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+  return d;
+}
+
+/* ─────────────── AUTH ─────────────── */
+async function boot() {
+  try {
+    ME = await api('GET', '/auth/me');
+    showApp();
+  } catch {
+    $('login-screen').style.display = 'flex';
+  }
+}
+
+async function doLogin() {
+  const u = $('login-user').value.trim();
+  const p = $('login-pass').value;
+  const errEl = $('login-err');
+  errEl.classList.remove('show');
+  try {
+    ME = await api('POST', '/auth/login', { username: u, password: p });
+    $('login-screen').style.display = 'none';
+    showApp();
+  } catch(e) {
+    $('login-err-msg').textContent = e.message;
+    errEl.classList.add('show');
+    $('login-pass').value = '';
+    $('login-pass').focus();
+  }
+}
+
+async function doLogout() {
+  await api('POST', '/auth/logout').catch(() => {});
+  ME = null; leadsCache = []; dbCache = []; dealsCache = []; todosCache = []; ALL_USERS = [];
+  const sel = $('tasks-scope'); if (sel) { sel.innerHTML = ''; delete sel.dataset.built; }
+  $('app').classList.remove('visible');
+  $('login-screen').style.display = 'flex';
+  $('login-user').value = '';
+  $('login-pass').value = '';
+}
+
+function showApp() {
+  $('app').classList.add('visible');
+  // Sidebar + topbar user info
+  $('sb-av').textContent = ME.initials;
+  $('sb-name').textContent = ME.fullName;
+  $('sb-role').textContent = ME.roles.join(', ');
+  $('tb-av').textContent = ME.initials;
+  $('tb-name').textContent = ME.fullName;
+  $('tb-role').textContent = ME.roles.slice(0, 2).join(', ');
+  // Show admin nav for superadmin
+  if (ME.isSuperadmin) {
+    $('admin-section').style.display = '';
+    $('nav-users').style.display     = '';
+  }
+  // Load default page
+  loadAndRender('dashboard');
+}
+
+/* ─────────────── NAVIGATION ─────────────── */
+const PAGE_TITLES = {
+  dashboard:'Dashboard', tasks:'My Tasks', allleads:'All Leads', myleads:'My Leads',
+  database:'Database Pool', deals:'Deals', pipeline:'Pipeline',
+  users:'User Management', reports:'Reports'
+};
+// Programmatically switch to a page (used by buttons/links)
+function go(page) {
+  const el = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if (el) el.click();
+}
+document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    $('page-' + el.dataset.page).classList.add('active');
+    $('topbar-title').textContent = PAGE_TITLES[el.dataset.page] || '';
+    loadAndRender(el.dataset.page);
+  });
+});
+
+function curPage() {
+  const a = document.querySelector('.nav-item.active');
+  return a ? a.dataset.page : 'dashboard';
+}
+
+async function loadAndRender(page) {
+  if      (page === 'dashboard') { await loadLeads(); await loadDb(); await loadDeals(); await loadTodos(); renderDash(); }
+  else if (page === 'tasks')     { await loadLeads(); await loadUsers(); await loadTodos(); renderTasks(); }
+  else if (page === 'allleads')  { await loadLeads(); await loadUsers(); renderLeads(); }
+  else if (page === 'myleads')   { await loadLeads(); renderMyLeads(); }
+  else if (page === 'database')  { await loadDb(); renderDbTable(); }
+  else if (page === 'deals')     { await loadLeads(); await loadUsers(); await loadDeals(); renderDeals(); }
+  else if (page === 'pipeline')  { await loadLeads(); renderPipeline(); }
+  else if (page === 'users')     { await loadUsers(); renderUsersTable(); }
+  else if (page === 'reports')   { await loadLeads(); await loadDeals(); renderReports(); }
+}
+
+/* ─────────────── DATA ─────────────── */
+async function loadLeads() {
+  leadsCache = await api('GET', '/leads');
+  $('badge-leads').textContent = leadsCache.length;
+  refreshProductDatalist();
+}
+async function loadDb() {
+  dbCache = await api('GET', '/dbrecords');
+  $('badge-db').textContent = dbCache.length;
+}
+async function loadUsers() { ALL_USERS = await api('GET', '/users'); }
+async function loadDeals() {
+  dealsCache = await api('GET', '/deals');
+  const b = $('badge-deals'); if (b) b.textContent = dealsCache.length;
+}
+async function loadTodos() {
+  // tasks page uses a scope select; everywhere else loads the user's own list
+  const sel = $('tasks-scope');
+  let q = '/todos';
+  if (curPage() === 'tasks' && sel && sel.value && sel.value !== 'mine') {
+    q += sel.value === 'all' ? '?scope=all' : `?scope=user&userId=${sel.value}`;
+  }
+  todosCache = await api('GET', q);
+  updateTaskBadge();
+}
+function updateTaskBadge() {
+  // badge = my open tasks due today or overdue
+  const t = todayStr();
+  const mine = todosCache.filter(x => x.user_id === ME.id && !x.done && x.due_date && x.due_date <= t);
+  const b = $('badge-tasks');
+  if (b) { b.textContent = mine.length; b.style.display = mine.length ? '' : 'none'; }
+}
+async function loadRoles()  { if (!ALL_ROLES.length) ALL_ROLES = await api('GET', '/users/roles/all'); }
+
+/* ─────────────── DASHBOARD ─────────────── */
+function renderDash() {
+  renderDashTasks();
+  const ls   = leadsCache;
+  const hot  = ls.filter(l=>l.temp==='Hot').length;
+  const conv = ls.filter(l=>l.status==='Converted').length;
+  const prog = ls.filter(l=>l.status==='Progressing').length;
+  const winR = ls.length ? Math.round(conv/ls.length*100) : 0;
+
+  $('dash-stats').innerHTML = `
+    <div class="stat-card" style="--c:#4f7cff;--ico:'🎯'">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-value">${ls.length}</div>
+      <div class="stat-sub">${dbCache.length} in database pool</div>
+    </div>
+    <div class="stat-card" style="--c:#ff4f6a;--ico:'🔥'">
+      <div class="stat-label">Hot Leads</div>
+      <div class="stat-value">${hot}</div>
+      <div class="stat-sub">${ls.filter(l=>l.status==='Quoted').length} quoted</div>
+    </div>
+    <div class="stat-card" style="--c:#7b5ea7;--ico:'📋'">
+      <div class="stat-label">Progressing</div>
+      <div class="stat-value">${prog}</div>
+      <div class="stat-sub">${ls.filter(l=>l.status==='Qualified').length} qualified</div>
+    </div>
+    <div class="stat-card" style="--c:#3dd68c;--ico:'✅'">
+      <div class="stat-label">Converted</div>
+      <div class="stat-value">${conv}</div>
+      <div class="stat-sub">Win rate ${winR}%</div>
+    </div>
+  `;
+
+  // Charts
+  if (tChart) tChart.destroy();
+  tChart = new Chart($('tempChart').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels:['Cold','Warm','Hot'], datasets:[{
+      data:[ls.filter(l=>l.temp==='Cold').length, ls.filter(l=>l.temp==='Warm').length, hot],
+      backgroundColor:['#64b5f6','#ffb347','#ff4f6a'],
+      borderColor:'#151820', borderWidth:3, hoverOffset:8
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#9ba3c4', font:{size:12}, padding:16 } } } }
+  });
+
+  if (sChart) sChart.destroy();
+  sChart = new Chart($('statusChart').getContext('2d'), {
+    type:'bar',
+    data:{ labels:STATUSES, datasets:[{
+      data:STATUSES.map(s=>ls.filter(l=>l.status===s).length),
+      backgroundColor:STATUSES.map(s=>SCOL[s]),
+      borderRadius:5, borderSkipped:false
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ ticks:{color:'#9ba3c4',font:{size:11}}, grid:{color:'#2a2f45'} },
+               y:{ ticks:{color:'#9ba3c4',stepSize:1},     grid:{color:'#2a2f45'}, beginAtZero:true } } }
+  });
+
+  // Leads by Product / Services chart
+  const pm = {};
+  ls.forEach(l => {
+    const key = (l.product && l.product.trim()) ? l.product.trim() : 'Unassigned';
+    pm[key] = (pm[key] || 0) + 1;
+  });
+  const pLabels = Object.keys(pm).sort((a,b) => pm[b]-pm[a]);
+  const pData   = pLabels.map(k => pm[k]);
+  const pPalette = ['#4f7cff','#3dd68c','#ffb347','#7b5ea7','#ff4f6a','#50e8a0','#64b5f6','#e0648a','#9c88ff','#888'];
+  if (pChart) pChart.destroy();
+  pChart = new Chart($('productChart').getContext('2d'), {
+    type:'bar',
+    data:{ labels:pLabels, datasets:[{
+      label:'Leads',
+      data:pData,
+      backgroundColor:pLabels.map((_,i)=>pPalette[i % pPalette.length]),
+      borderRadius:5, borderSkipped:false
+    }]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ ticks:{color:'#9ba3c4',stepSize:1}, grid:{color:'#2a2f45'}, beginAtZero:true },
+               y:{ ticks:{color:'#9ba3c4',font:{size:11}}, grid:{display:false} } } }
+  });
+
+  // Owner leaderboard
+  const om = {};
+  ls.forEach(l => (l.owners||[]).forEach(o => {
+    om[o.id] = om[o.id] || { u:o, c:0 };
+    om[o.id].c++;
+  }));
+  const oe  = Object.values(om).sort((a,b) => b.c-a.c);
+  const mx  = Math.max(...oe.map(e=>e.c), 1);
+  $('dash-owners').innerHTML = oe.length
+    ? `<div class="owner-list">${oe.map(e => `
+        <div class="owner-row">
+          ${av(e.u.initials, 28, 10)}
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;font-weight:600;margin-bottom:3px">${esc(e.u.full_name)}</div>
+            <div class="owner-bar-bg"><div class="owner-bar-fill" style="width:${Math.round(e.c/mx*100)}%"></div></div>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:var(--text2);min-width:22px;text-align:right">${e.c}</div>
+        </div>`).join('')}</div>`
+    : emptyHTML('👥','No leads assigned yet');
+
+  // Recent activity feed
+  const acts = [];
+  ls.forEach(l => {
+    (l.actions||[]).forEach(a  => acts.push({...a,  ln:l.name, kind:'action',   date:a.action_date}));
+    (l.responses||[]).forEach(r => acts.push({...r, ln:l.name, kind:'response', date:r.response_date}));
+  });
+  acts.sort((a,b) => new Date(b.date)-new Date(a.date));
+  $('dash-activity').innerHTML = acts.slice(0,10).map(a => `
+    <div style="display:flex;gap:10px;margin-bottom:14px;align-items:flex-start">
+      <div style="font-size:15px;flex-shrink:0;margin-top:1px">${a.kind==='action'?'📌':'💬'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600">${esc(a.ln)}</div>
+        <div style="font-size:11.5px;color:var(--text2);margin-top:2px;line-height:1.4">
+          ${esc(a.kind==='action'? (a.action_type+': '+a.description) : a.summary)}
+        </div>
+        <div style="font-size:10px;color:var(--text3);margin-top:3px">
+          ${fd(a.date)}${a.done_by_name ? ' · '+esc(a.done_by_name) : ''}
+        </div>
+      </div>
+    </div>`).join('') || emptyHTML('📅', 'No activity logged yet');
+
+  // Closed deals by currency
+  renderDealsCurrencySummary('dash-deals-currency', dealsCache);
+
+  // Top contributors by closed deal value
+  const cAgg = aggregateByContributor(dealsCache);
+  const cArr = Object.values(cAgg).sort((a,b) => {
+    const sa = Object.values(a.byCur).reduce((x,y)=>x+y,0);
+    const sb = Object.values(b.byCur).reduce((x,y)=>x+y,0);
+    return sb - sa;
+  });
+  $('dash-contrib').innerHTML = cArr.length
+    ? cArr.map(c => `
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+          ${av(c.owner.initials,30,11)}
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;font-weight:600">${esc(c.owner.full_name)}</div>
+            <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${currencyTotalsHTML(c.byCur)}</div>
+          </div>
+          <div style="font-size:11px;color:var(--text3);white-space:nowrap">${c.count} deal${c.count!==1?'s':''}</div>
+        </div>`).join('')
+    : emptyHTML('🏆','No closed deals yet');
+}
+
+/* ─────────────── ALL LEADS ─────────────── */
+function setView(v) {
+  leadView = v;
+  $('vt-table').classList.toggle('active',  v==='table');
+  $('vt-kanban').classList.toggle('active', v==='kanban');
+  renderLeads();
+}
+
+function renderLeads() {
+  // Populate owner filter
+  const fo = $('f-owner'), cv = fo.value;
+  fo.innerHTML = '<option value="">All Owners</option>' +
+    ALL_USERS.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('');
+  fo.value = cv;
+
+  const st = $('f-status').value;
+  const tp = $('f-temp').value;
+  const ow = $('f-owner').value;
+  const sr = $('global-search').value.toLowerCase();
+
+  const fl = leadsCache.filter(l => {
+    if (st && l.status !== st) return false;
+    if (tp && l.temp   !== tp) return false;
+    if (ow && !(l.owners||[]).some(o => String(o.id) === ow)) return false;
+    if (sr && !l.name.toLowerCase().includes(sr) && !(l.email||'').toLowerCase().includes(sr)) return false;
+    return true;
+  });
+
+  if (leadView === 'kanban') { renderKanban('leads-wrap', fl); return; }
+
+  if (!fl.length) {
+    $('leads-wrap').innerHTML = `<div class="card"><div class="card-body">${emptyHTML('🎯','No leads match your filters')}</div></div>`;
+    return;
+  }
+  $('leads-wrap').innerHTML = `
+    <div class="card"><div style="padding:0">
+      <table class="data-table">
+        <thead><tr><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
+        <tbody>${fl.map(l => `
+          <tr onclick="openDetail(${l.id})">
+            <td>
+              <div style="font-weight:600">${esc(l.name)}</div>
+              <div style="font-size:11px;color:var(--text3)">${esc(l.email||'')}</div>
+            </td>
+            <td>${statusBadge(l.status)}</td>
+            <td>${tempBadge(l.temp)}</td>
+            <td style="font-size:12px;color:var(--text2)">${esc(l.product||'—')}</td>
+            <td style="font-size:12px;color:var(--text2)">${esc(l.source||'')}</td>
+            <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(l.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
+            <td><span style="font-size:12px;color:var(--text3)">${(l.actions||[]).length} actions</span></td>
+            <td><span style="font-size:12px;color:var(--text3)">${fd(l.created_at)}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div></div>`;
+}
+
+function renderMyLeads() {
+  const mine = leadsCache.filter(l => (l.owners||[]).some(o => o.id === ME.id));
+  if (!mine.length) {
+    $('myleads-wrap').innerHTML = `<div class="card"><div class="card-body">${emptyHTML('👤','You have no assigned leads yet')}</div></div>`;
+    return;
+  }
+  $('myleads-wrap').innerHTML = `
+    <div class="card"><div style="padding:0">
+      <table class="data-table">
+        <thead><tr><th>Lead</th><th>Status</th><th>Temp</th><th>Last Action</th><th>Co-owners</th></tr></thead>
+        <tbody>${mine.map(l => {
+          const last = (l.actions||[]).slice(-1)[0];
+          const co   = (l.owners||[]).filter(o => o.id !== ME.id);
+          return `<tr onclick="openDetail(${l.id})">
+            <td>
+              <div style="font-weight:600">${esc(l.name)}</div>
+              <div style="font-size:11px;color:var(--text3)">${esc(l.email||'')}</div>
+            </td>
+            <td>${statusBadge(l.status)}</td>
+            <td>${tempBadge(l.temp)}</td>
+            <td>${last
+              ? `<div style="font-size:12px;font-weight:500">${esc(last.action_type)}</div><div style="font-size:10px;color:var(--text3)">${fd(last.action_date)}</div>`
+              : `<span style="font-size:12px;color:var(--text3)">No actions yet</span>`}</td>
+            <td><div style="display:flex;gap:4px;flex-wrap:wrap">
+              ${co.map(o => av(o.initials,22,9)).join('')}
+              ${!co.length ? '<span style="font-size:11px;color:var(--text3)">Sole owner</span>' : ''}
+            </div></td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>
+    </div></div>`;
+}
+
+/* ─────────────── KANBAN ─────────────── */
+function renderKanban(wrapId, list) {
+  $(wrapId).innerHTML = `<div class="kanban">${
+    STATUSES.map(s => {
+      const its = list.filter(l => l.status === s);
+      return `<div class="kanban-col">
+        <div class="kanban-col-header" style="border-top:3px solid ${SCOL[s]}">
+          <div class="kanban-col-title">${s}</div>
+          <div class="kanban-count">${its.length}</div>
+        </div>
+        <div class="kanban-col-body">
+          ${its.length ? its.map(l => `
+            <div class="kanban-card" onclick="openDetail(${l.id})">
+              <div class="kanban-card-name">${esc(l.name)}</div>
+              <div class="kanban-card-meta">
+                ${tempBadge(l.temp)}
+              </div>
+              <div style="font-size:11px;color:var(--text3);margin-top:6px">
+                ${(l.owners||[]).map(o => esc(o.initials)).join(' · ')}
+              </div>
+            </div>`).join('')
+          : `<div class="kanban-empty">Empty</div>`}
+        </div>
+      </div>`;
+    }).join('')
+  }</div>`;
+}
+function renderPipeline() { renderKanban('pipeline-wrap', leadsCache); }
+
+/* ─────────────── LEAD DETAIL ─────────────── */
+async function openDetail(id) {
+  const lead = await api('GET', `/leads/${id}`);
+  _detailLeadId = id;
+  _detailLead = lead;
+  const canAct = (lead.owners||[]).some(o=>o.id===ME.id) || ME.isSuperadmin || ME.roles.includes('CRM Executive');
+
+  $('det-title').innerHTML = esc(lead.name) +
+    (lead.matured ? ` <span class="badge" style="background:#50e8a022;color:#50e8a0;border:1px solid #50e8a055;font-size:11px;vertical-align:middle">💎 Matured</span>` : '');
+  $('det-edit-btn').onclick      = () => { closeModal('mo-detail'); openLeadModal(lead); };
+  $('det-del-btn').onclick       = () => deleteLead(id);
+
+  const tl = [
+    ...(lead.actions||[]).map(a   => ({...a,   kind:'action',   date:a.action_date})),
+    ...(lead.responses||[]).map(r => ({...r,   kind:'response', date:r.response_date}))
+  ].sort((a,b) => new Date(a.date)-new Date(b.date));
+
+  $('det-body').innerHTML = `
+    <div class="detail-grid">
+
+      <!-- LEFT: info + timeline -->
+      <div>
+        <!-- Info card -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 24px">
+              <div><div class="form-label">Email</div><div style="margin-top:4px">${esc(lead.email||'—')}</div></div>
+              <div><div class="form-label">Phone</div><div style="margin-top:4px">${esc(lead.phone||'—')}</div></div>
+              <div><div class="form-label">Source</div><div style="margin-top:4px">${esc(lead.source||'—')}</div></div>
+              <div><div class="form-label">Product / Services</div><div style="margin-top:4px">${esc(lead.product||'—')}</div></div>
+              <div><div class="form-label">Created</div><div style="margin-top:4px;font-size:12px;color:var(--text2)">${fdt(lead.created_at)}</div></div>
+              <div><div class="form-label">Status</div><div style="margin-top:6px">${statusBadge(lead.status)}</div></div>
+              <div><div class="form-label">Temperature</div><div style="margin-top:6px">${tempBadge(lead.temp)}</div></div>
+              <div style="grid-column:1/-1">
+                <div class="form-label">Stakeholders</div>
+                <div class="chips-list" style="margin-top:6px">
+                  ${(lead.owners||[]).map(o => `<div class="chip">${av(o.initials,20,8)} ${esc(o.full_name)}</div>`).join('')}
+                </div>
+              </div>
+              ${lead.notes ? `<div style="grid-column:1/-1"><div class="form-label">Notes</div><div style="margin-top:5px;font-size:13px;color:var(--text2);line-height:1.55">${esc(lead.notes)}</div></div>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick update (owners only) -->
+        ${canAct ? `
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header"><span>⚡</span><div class="card-title">Quick Update</div></div>
+          <div class="card-body" style="display:flex;gap:10px">
+            <select class="form-control" id="qs-status" onchange="quickUp(${id},'status',this.value)">
+              ${STATUSES.map(s=>`<option${lead.status===s?' selected':''}>${s}</option>`).join('')}
+            </select>
+            <select class="form-control" id="qs-temp" onchange="quickUp(${id},'temp',this.value)">
+              <option${lead.temp==='Cold'?' selected':''}>Cold</option>
+              <option${lead.temp==='Warm'?' selected':''}>Warm</option>
+              <option${lead.temp==='Hot'?' selected':''}>Hot</option>
+            </select>
+          </div>
+        </div>` : ''}
+
+        <!-- Activity Timeline -->
+        <div class="card">
+          <div class="card-header">
+            <span>📅</span>
+            <div class="card-title">Activity Timeline</div>
+            <span style="margin-left:auto;font-size:12px;color:var(--text3)">${tl.length} events</span>
+          </div>
+          <div class="card-body">
+            ${tl.length
+              ? `<div class="timeline">${tl.map(item => `
+                  <div class="tl-item">
+                    <div class="tl-dot ${item.kind}">${item.kind==='action'?'📌':'💬'}</div>
+                    <div class="tl-content">
+                      <div class="tl-title">${item.kind==='action' ? esc(item.action_type) : 'Customer Response'}</div>
+                      <div class="tl-desc">${esc(item.kind==='action' ? item.description : item.summary)}</div>
+                      ${item.kind==='action'  && item.next_action    ? `<div class="tl-next">→ Next: ${esc(item.next_action)}</div>`      : ''}
+                      ${item.kind==='response'&& item.counter_action ? `<div class="tl-counter">⟳ Counter: ${esc(item.counter_action)}</div>` : ''}
+                      <div class="tl-meta">
+                        <span>${fdt(item.date)}</span>
+                        ${item.done_by_name ? `<span>by ${esc(item.done_by_name)}</span>` : ''}
+                      </div>
+                    </div>
+                  </div>`).join('')}</div>`
+              : emptyHTML('📅','No activity logged yet')}
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: deals + actions + stakeholders -->
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header"><span>💰</span><div class="card-title">Deals</div>
+            <span style="margin-left:auto;font-size:12px;color:var(--text3)">${(lead.deals||[]).length}</span>
+          </div>
+          <div class="card-body">
+            ${(lead.deals||[]).length ? `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">${
+              (lead.deals||[]).map(d => `
+                <div style="border:1px solid var(--border);border-radius:8px;padding:9px 11px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <div style="font-weight:700">${esc(fmtMoney(d.value,d.currency))} <span style="font-size:10px;color:var(--text3)">${esc(d.currency)}</span></div>
+                    ${dealStageBadge(d.stage)}
+                  </div>
+                  <div style="font-size:11px;color:var(--text2);margin-top:4px">${esc(d.product||'—')}${(d.stage==='Invoiced'||d.stage==='Invoice Paid') ? ` · 🧾 ${esc(d.payment_status)}${d.payment_status==='Partially Paid' ? ' ('+esc(fmtMoney(d.amount_paid,d.currency))+')' : ''}` : ''}</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+                    <span style="font-size:10px;color:var(--text3)">${fd(d.deal_date)}</span>
+                    <span style="display:flex;gap:6px">
+                      <button class="btn btn-secondary btn-xs" onclick="openDealDetail(${d.id})">Timeline</button>
+                      <button class="btn btn-secondary btn-xs" onclick="editDeal(${d.id})">Edit</button>
+                      <button class="btn btn-danger btn-xs" onclick="deleteDeal(${d.id})">Del</button>
+                    </span>
+                  </div>
+                </div>`).join('')
+            }</div>` : `<div style="font-size:12px;color:var(--text3);margin-bottom:12px">No deals yet. Create one once this lead is quoted for a product/service.</div>`}
+            ${canAct ? `<button class="btn btn-success" style="width:100%;justify-content:center" onclick="openDealModalForLead(${id})">＋ Create Deal</button>` : ''}
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header"><span>✅</span><div class="card-title">My To-Dos</div></div>
+          <div class="card-body">
+            <div id="lead-todos-${id}" style="margin-bottom:10px"></div>
+            <div style="display:flex;gap:6px">
+              <input class="form-control" id="lead-todo-input-${id}" placeholder="Add a task for yourself…" style="font-size:12px" onkeydown="if(event.key==='Enter')addLeadTodo(${id})">
+              <button class="btn btn-primary btn-sm" onclick="addLeadTodo(${id})">＋</button>
+            </div>
+          </div>
+        </div>
+        ${canAct ? `
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header"><span>＋</span><div class="card-title">Log Activity</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-primary" style="justify-content:center" onclick="openActModal(${id},'action')">📌 Log Action</button>
+            <button class="btn btn-secondary" style="justify-content:center" onclick="openActModal(${id},'response')">💬 Add Response</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span>👥</span><div class="card-title">Manage Stakeholders</div></div>
+          <div class="card-body">
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <select class="form-control" id="det-stk-sel" style="flex:1">
+                ${ALL_USERS
+                    .filter(u => !(lead.owners||[]).some(o => o.id===u.id))
+                    .map(u => `<option value="${u.id}">${esc(u.fullName)} · ${(u.roles||[]).map(r=>esc(r.name)).join(', ')}</option>`)
+                    .join('')}
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="addOwner(${id})">Add</button>
+            </div>
+            <div class="chips-list">
+              ${(lead.owners||[]).map(o => `
+                <div class="chip">
+                  ${av(o.initials,18,8)} ${esc(o.full_name)}
+                  <span class="chip-x" onclick="rmOwner(${id},${o.id})">×</span>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>` : `
+        <div class="card">
+          <div class="card-body" style="text-align:center;color:var(--text3);padding:20px;line-height:1.7">
+            <div style="font-size:28px;margin-bottom:10px">🔒</div>
+            View-only access.<br>Ask an owner to add you as a stakeholder.
+          </div>
+        </div>`}
+      </div>
+
+    </div>`;
+  openModal('mo-detail');
+  renderLeadTodos(id);
+}
+
+async function quickUp(id, field, val) {
+  await api('PUT', `/leads/${id}`, {[field]: val});
+  toast(`${field} updated to "${val}"`);
+  const i = leadsCache.findIndex(l => l.id===id);
+  if (i >= 0) leadsCache[i][field] = val;
+}
+
+async function addOwner(lid) {
+  const sel = $('det-stk-sel');
+  if (!sel || !sel.value) return;
+  await api('POST', `/leads/${lid}/owners/${sel.value}`);
+  toast('Stakeholder added ✓');
+  await loadUsers();
+  openDetail(lid);
+}
+async function rmOwner(lid, uid) {
+  await api('DELETE', `/leads/${lid}/owners/${uid}`);
+  toast('Stakeholder removed','ℹ️');
+  openDetail(lid);
+}
+
+/* ─────────────── ACTIVITY MODAL ─────────────── */
+function openActModal(lid, type) {
+  actLeadId = lid; actType = type;
+  $('act-title').textContent = type==='action' ? 'Log Action' : 'Add Customer Response';
+  $('act-body').innerHTML = type==='action' ? `
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Action Type</label>
+        <select class="form-control" id="af-type">
+          <option>Called</option><option>Emailed</option><option>Meeting</option>
+          <option>Proposal Sent</option><option>Demo</option><option>Follow-up</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date &amp; Time</label>
+        <input type="datetime-local" class="form-control" id="af-date" value="${new Date().toISOString().slice(0,16)}">
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Description *</label>
+        <textarea class="form-control" id="af-desc" rows="3" placeholder="What happened?"></textarea>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Next Action Planned</label>
+        <input class="form-control" id="af-next" placeholder="e.g. Follow up in 3 days">
+      </div>
+    </div>` : `
+    <div class="form-grid">
+      <div class="form-group full">
+        <label class="form-label">Date &amp; Time</label>
+        <input type="datetime-local" class="form-control" id="rf-date" value="${new Date().toISOString().slice(0,16)}">
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Response Summary *</label>
+        <textarea class="form-control" id="rf-sum" rows="3" placeholder="What did the customer say?"></textarea>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Counter-action</label>
+        <input class="form-control" id="rf-counter" placeholder="e.g. Prepare revised quote">
+      </div>
+    </div>`;
+  openModal('mo-act');
+}
+
+async function saveActivity() {
+  if (actType === 'action') {
+    const desc = $('af-desc').value.trim();
+    if (!desc) { toast('Description is required','⚠️'); return; }
+    await api('POST', `/leads/${actLeadId}/actions`, {
+      actionType:  $('af-type').value,
+      description: desc,
+      nextAction:  $('af-next').value.trim(),
+      actionDate:  new Date($('af-date').value).toISOString()
+    });
+  } else {
+    const sum = $('rf-sum').value.trim();
+    if (!sum) { toast('Summary is required','⚠️'); return; }
+    await api('POST', `/leads/${actLeadId}/responses`, {
+      summary:       sum,
+      counterAction: $('rf-counter').value.trim(),
+      responseDate:  new Date($('rf-date').value).toISOString()
+    });
+  }
+  toast('Activity saved ✓');
+  closeModal('mo-act');
+  openDetail(actLeadId);
+}
+
+/* ─────────────── LEAD FORM ─────────────── */
+function openLeadModal(lead=null) {
+  editStk = [];
+  $('lf-id').value    = lead ? lead.id : '';
+  $('lead-modal-title').textContent = lead ? 'Edit Lead' : 'Add Lead';
+  $('lf-name').value  = lead?.name   || '';
+  $('lf-email').value = lead?.email  || '';
+  $('lf-phone').value = lead?.phone  || '';
+  $('lf-source').value= lead?.source || 'Cold Call';
+  $('lf-temp').value  = lead?.temp   || 'Cold';
+  $('lf-status').value= lead?.status || 'Contacted';
+  $('lf-product').value = lead?.product || '';
+  $('lf-notes').value = lead?.notes  || '';
+  $('lf-stk-sel').innerHTML = ALL_USERS
+    .map(u => `<option value="${u.id}">${esc(u.fullName)} · ${(u.roles||[]).map(r=>esc(r.name)).join(', ')}</option>`)
+    .join('');
+  editStk = lead
+    ? (lead.owners||[]).map(o => ({id:o.id, name:o.full_name, initials:o.initials}))
+    : [{ id:ME.id, name:ME.fullName, initials:ME.initials }];
+  renderStkChips();
+  openModal('mo-lead');
+}
+
+function addLeadStk() {
+  const sel = $('lf-stk-sel');
+  const uid = parseInt(sel.value);
+  if (!editStk.find(s=>s.id===uid)) {
+    const u = ALL_USERS.find(u=>u.id===uid);
+    if (u) { editStk.push({id:u.id,name:u.fullName,initials:u.initials}); renderStkChips(); }
+  }
+}
+function rmLeadStk(id) { editStk = editStk.filter(s=>s.id!==id); renderStkChips(); }
+function renderStkChips() {
+  $('lf-stk-chips').innerHTML = editStk.map(s =>
+    `<div class="chip">${av(s.initials,18,8)} ${esc(s.name)} <span class="chip-x" onclick="rmLeadStk(${s.id})">×</span></div>`
+  ).join('');
+}
+
+async function saveLead() {
+  const name = $('lf-name').value.trim();
+  if (!name) { toast('Name is required','⚠️'); return; }
+  const body = {
+    name, email:$('lf-email').value.trim(), phone:$('lf-phone').value.trim(),
+    source:$('lf-source').value, temp:$('lf-temp').value, status:$('lf-status').value,
+    product:$('lf-product').value.trim(),
+    notes:$('lf-notes').value.trim(), ownerIds:editStk.map(s=>s.id)
+  };
+  const id = $('lf-id').value;
+  try {
+    if (id) await api('PUT',  `/leads/${id}`, body);
+    else    await api('POST', '/leads',        body);
+    toast(id ? 'Lead updated ✓' : 'Lead added ✓');
+    closeModal('mo-lead');
+    await loadLeads();
+    renderLeads();
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+async function deleteLead(id) {
+  const ok = await confirm2(
+    'This will permanently delete the lead and all its activity history.',
+    'Delete Lead?','🗑️','Yes, Delete','btn-danger'
+  );
+  if (!ok) return;
+  await api('DELETE', `/leads/${id}`);
+  closeModal('mo-detail');
+  toast('Lead deleted','🗑️');
+  await loadLeads();
+  renderLeads();
+}
+
+/* ─────────────── DATABASE POOL ─────────────── */
+function openDbModal(rec=null) {
+  $('db-id').value          = rec ? rec.id : '';
+  $('db-modal-title').textContent = rec ? 'Edit Database Record' : 'Add Database Record';
+  $('db-name').value        = rec?.name           || '';
+  $('db-contact').value     = rec?.contact_person || '';
+  $('db-designation').value = rec?.designation    || '';
+  $('db-email').value       = rec?.email          || '';
+  $('db-phone').value       = rec?.phone          || '';
+  $('db-industry').value    = rec?.industry        || '';
+  $('db-notes').value       = rec?.notes          || '';
+  openModal('mo-db');
+}
+
+async function saveDbRec() {
+  const name = $('db-name').value.trim();
+  if (!name) { toast('Name is required','⚠️'); return; }
+  const body = {
+    name,
+    contactPerson: $('db-contact').value.trim(),
+    designation:   $('db-designation').value.trim(),
+    email:         $('db-email').value.trim(),
+    phone:         $('db-phone').value.trim(),
+    industry:      $('db-industry').value.trim(),
+    notes:         $('db-notes').value.trim()
+  };
+  const id = $('db-id').value;
+  try {
+    if (id) await api('PUT',  `/dbrecords/${id}`, body);
+    else    await api('POST', '/dbrecords',        body);
+    toast(id ? 'Record updated ✓' : 'Record added ✓');
+    closeModal('mo-db');
+    await loadDb();
+    renderDbTable();
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+function renderDbTable() {
+  if (!dbCache.length) {
+    $('db-body').innerHTML = `<tr><td colspan="9"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
+    return;
+  }
+  $('db-body').innerHTML = dbCache.map(r => `
+    <tr onclick="editDbRec(${r.id})" title="Click to edit">
+      <td>
+        <div style="font-weight:600">${esc(r.name)}</div>
+        <div style="font-size:11px;color:var(--text3)">${esc(r.industry||'')}</div>
+      </td>
+      <td style="font-size:13px">${esc(r.contact_person||'—')}</td>
+      <td style="font-size:12px;color:var(--text2)">${esc(r.designation||'—')}</td>
+      <td style="font-size:13px">${esc(r.email||'—')}</td>
+      <td style="font-size:13px">${esc(r.phone||'—')}</td>
+      <td style="font-size:13px;color:var(--text2)">${esc(r.industry||'—')}</td>
+      <td style="font-size:12px;color:var(--text2)">${esc(r.added_by_name||'—')}</td>
+      <td style="font-size:12px;color:var(--text3)">${fd(r.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();editDbRec(${r.id})">✏️ Edit</button>
+          <button class="btn btn-success btn-xs"   onclick="event.stopPropagation();convertRec(${r.id})">⟳ Convert</button>
+          <button class="btn btn-danger btn-xs"    onclick="event.stopPropagation();deleteRec(${r.id})">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+// Look up a record by id from cache, then open the edit modal
+function editDbRec(id) {
+  const rec = dbCache.find(r => r.id === id);
+  if (rec) openDbModal(rec);
+}
+
+async function convertRec(id) {
+  const rec = dbCache.find(r => r.id === id);
+  convertId = id;
+  $('cv-id').value = id;
+  $('cv-name').textContent = rec ? rec.name : 'This record';
+  $('cv-product').value = '';
+  $('cv-temp').value = 'Cold';
+  $('cv-status').value = 'Contacted';
+  refreshProductDatalist();
+  openModal('mo-convert');
+}
+
+async function doConvert() {
+  const product = $('cv-product').value.trim();
+  if (!product) { toast('Product / Services is required','⚠️'); return; }
+  try {
+    await api('POST', `/dbrecords/${convertId}/convert`, {
+      product,
+      temp:   $('cv-temp').value,
+      status: $('cv-status').value
+    });
+    toast('Converted to lead ✓','⚡');
+    closeModal('mo-convert');
+    await loadDb(); await loadLeads();
+    renderDbTable();
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+async function deleteRec(id) {
+  const ok = await confirm2('Delete this database record?','Delete Record?','🗑️','Delete','btn-danger');
+  if (!ok) return;
+  await api('DELETE', `/dbrecords/${id}`);
+  toast('Record deleted','🗑️');
+  await loadDb(); renderDbTable();
+}
+
+/* ─────────────── CSV IMPORT ─────────────── */
+// Minimal RFC-4180-ish CSV parser (handles quotes, commas, newlines inside quotes)
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i+1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else field += c;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
+// Map flexible header names to our record keys
+function mapHeader(h) {
+  const k = h.trim().toLowerCase().replace(/[^a-z]/g, '');
+  if (['name','company','namecompany','companyname'].includes(k)) return 'name';
+  if (['email','emailaddress','mail'].includes(k)) return 'email';
+  if (['phone','phonenumber','mobile','contactnumber','tel'].includes(k)) return 'phone';
+  if (['industry','sector'].includes(k)) return 'industry';
+  if (['contactperson','contact','nameofcontactperson','contactname','person'].includes(k)) return 'contactPerson';
+  if (['designation','title','role','jobtitle','position'].includes(k)) return 'designation';
+  if (['notes','note','remarks','comment','comments'].includes(k)) return 'notes';
+  return null;
+}
+
+async function handleCsvFile(ev) {
+  const file = ev.target.files[0];
+  ev.target.value = ''; // reset so same file can be re-selected
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const rows = parseCSV(text);
+    if (rows.length < 2) { toast('CSV has no data rows','⚠️'); return; }
+
+    const headers = rows[0].map(mapHeader);
+    if (!headers.includes('name')) {
+      toast('CSV must have a "Name" column','⚠️');
+      return;
+    }
+
+    const records = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = {};
+      headers.forEach((key, idx) => { if (key) r[key] = (rows[i][idx] || '').trim(); });
+      if (r.name) records.push(r);
+    }
+    if (!records.length) { toast('No valid rows found in CSV','⚠️'); return; }
+
+    const ok = await confirm2(
+      `Import ${records.length} record${records.length>1?'s':''} into the database pool?`,
+      'Import CSV?','📤','Import','btn-primary'
+    );
+    if (!ok) return;
+
+    const res = await api('POST', '/dbrecords/bulk', { records });
+    toast(`Imported ${res.inserted} record${res.inserted!==1?'s':''}${res.skipped?` (${res.skipped} skipped)`:''} ✓`,'📤');
+    await loadDb();
+    renderDbTable();
+  } catch (e) {
+    toast('Import failed: ' + e.message, '❌');
+  }
+}
+
+function downloadDbTemplate() {
+  const headers = ['Name','Contact Person','Designation','Email','Phone','Industry','Notes'];
+  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','Manufacturing','Met at trade show'];
+  const csv = headers.join(',') + '\n' + sample.map(v => `"${v}"`).join(',') + '\n';
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'database_import_template.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ─────────────── DEALS ─────────────── */
+// Aggregate closed value per currency, broken down by stage, plus collected.
+function aggregateByCurrency(deals) {
+  const map = {};
+  deals.forEach(d => {
+    if (!isClosedStage(d.stage)) return;
+    const c = d.currency || '—';
+    if (!map[c]) map[c] = { count:0, total:0, collected:0, stages:{} };
+    const m = map[c];
+    m.count++;
+    m.total     += Number(d.value || 0);
+    m.collected += Number(d.amount_paid || 0);
+    m.stages[d.stage] = (m.stages[d.stage] || 0) + Number(d.value || 0);
+  });
+  return map;
+}
+
+// Full attribution: each lead owner is credited the whole deal value (per currency).
+function aggregateByContributor(deals) {
+  const map = {};
+  deals.forEach(d => {
+    if (!isClosedStage(d.stage)) return;
+    (d.owners || []).forEach(o => {
+      if (!map[o.id]) map[o.id] = { owner:o, count:0, byCur:{} };
+      map[o.id].count++;
+      map[o.id].byCur[d.currency] = (map[o.id].byCur[d.currency] || 0) + Number(d.value || 0);
+    });
+  });
+  return map;
+}
+
+function currencyTotalsHTML(byCur) {
+  const keys = Object.keys(byCur).sort((a,b) => byCur[b]-byCur[a]);
+  if (!keys.length) return '<span style="color:var(--text3)">—</span>';
+  return keys.map(c => `<span class="chip" style="padding:3px 9px;font-size:11px">${esc(fmtMoney(byCur[c], c))} ${esc(c)}</span>`).join(' ');
+}
+
+function renderDealsCurrencySummary(target, deals) {
+  const agg = aggregateByCurrency(deals);
+  const keys = Object.keys(agg).sort((a,b) => agg[b].total - agg[a].total);
+  if (!keys.length) { $(target).innerHTML = emptyHTML('💱','No closed deals yet'); return; }
+  $(target).innerHTML = `<div class="cur-grid">` + keys.map(c => {
+    const m = agg[c];
+    const pct = m.total ? Math.round(m.collected / m.total * 100) : 0;
+    return `<div class="cur-card">
+      <div class="stat-label" style="margin-bottom:4px">${esc(c)} · ${m.count} deal${m.count!==1?'s':''}</div>
+      <div class="cur-value">${esc(fmtMoney(m.total, c))}</div>
+      <div class="stat-sub">Collected ${esc(fmtMoney(m.collected, c))} (${pct}%)</div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function renderDeals() {
+  renderDealsCurrencySummary('deals-currency-summary', dealsCache);
+  if (!dealsCache.length) {
+    $('deals-body').innerHTML = `<tr><td colspan="8"><div style="padding:24px">${emptyHTML('💰','No deals yet — open a lead and create a deal')}</div></td></tr>`;
+    return;
+  }
+  $('deals-body').innerHTML = dealsCache.map(d => {
+    const pay = (d.stage==='Invoiced' || d.stage==='Invoice Paid')
+      ? `<div style="font-size:11px;color:var(--text2);margin-top:3px">${esc(d.payment_status)}${d.payment_status==='Partially Paid' ? ' · '+esc(fmtMoney(d.amount_paid,d.currency)) : ''}</div>`
+      : '';
+    return `<tr onclick="openDealDetail(${d.id})" style="cursor:pointer" title="Click for deal timeline">
+      <td style="font-weight:600" onclick="event.stopPropagation();openDetail(${d.lead_id})"><span style="color:#7fa2ff">${esc(d.lead_name)}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${esc(d.product||'—')}</td>
+      <td style="font-weight:700">${esc(fmtMoney(d.value, d.currency))} <span style="font-size:10px;color:var(--text3)">${esc(d.currency)}</span></td>
+      <td>${dealStageBadge(d.stage)}</td>
+      <td>${(d.stage==='Invoiced'||d.stage==='Invoice Paid') ? `<span class="badge" style="background:#4f7cff22;color:#7fa2ff">🧾 Invoice</span>${pay}` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(d.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
+      <td style="font-size:12px;color:var(--text3)">${fd(d.deal_date)}</td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();editDeal(${d.id})">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();deleteDeal(${d.id})">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ─── Deal modal ─── */
+function ensureDealSelects() {
+  $('deal-currency').innerHTML = CURRENCIES.map(c => `<option value="${c.code}">${c.code} (${c.symbol})</option>`).join('');
+  $('deal-stage').innerHTML    = DEAL_STAGES.map(s => `<option>${s}</option>`).join('');
+}
+
+// Payment status is derived from the collected amount vs the deal value.
+function dealPayStatusFromAmount() {
+  const stage = $('deal-stage').value;
+  if (stage !== 'Invoiced' && stage !== 'Invoice Paid') return 'Unpaid';
+  const v = parseFloat($('deal-value').value) || 0;
+  const p = parseFloat($('deal-paid').value) || 0;
+  if (v > 0 && p >= v) return 'Fully Paid';
+  if (p > 0)           return 'Partially Paid';
+  return 'Unpaid';
+}
+
+function updateDealPayStatusLabel() {
+  const el = $('deal-pay-status');
+  if (!el) return;
+  const st  = dealPayStatusFromAmount();
+  const v   = parseFloat($('deal-value').value) || 0;
+  const p   = parseFloat($('deal-paid').value) || 0;
+  const cur = $('deal-currency').value;
+  if (st === 'Fully Paid')        { el.textContent = '✅ Fully Paid';                                                              el.style.color = '#50e8a0'; }
+  else if (st === 'Partially Paid'){ const pct = v ? Math.round(p/v*100) : 0; el.textContent = `🟡 Partially Paid — ${fmtMoney(p,cur)} of ${fmtMoney(v,cur)} (${pct}%)`; el.style.color = '#ffb347'; }
+  else                             { el.textContent = '⭕ Unpaid';                                                                  el.style.color = 'var(--text3)'; }
+}
+
+function onPaidInput() { $('deal-paid').dataset.touched = '1'; updateDealPayStatusLabel(); }
+function setPaid(kind) {
+  $('deal-paid').dataset.touched = '1';
+  if (kind === 'full') $('deal-paid').value = parseFloat($('deal-value').value) || 0;
+  else $('deal-paid').value = 0;
+  updateDealPayStatusLabel();
+}
+
+function updateDealFormVisibility() {
+  const stage = $('deal-stage').value;
+  const invoiced = (stage === 'Invoiced' || stage === 'Invoice Paid');
+  $('deal-pay-row').style.display = invoiced ? '' : 'none';
+  // Marking the stage "Invoice Paid" pre-fills full collection (unless user already edited it)
+  if (invoiced && stage === 'Invoice Paid' && !$('deal-paid').dataset.touched) {
+    const v = parseFloat($('deal-value').value) || 0;
+    if (v) $('deal-paid').value = v;
+  }
+  updateDealPayStatusLabel();
+}
+
+// open for: new deal from Deals page (no lead), new deal from a lead (lead obj), or edit (deal obj)
+function openDealModal(deal=null, lead=null) {
+  ensureDealSelects();
+  refreshProductDatalist();
+  $('deal-id').value = deal ? deal.id : '';
+  $('deal-modal-title').textContent = deal ? 'Edit Deal' : 'New Deal';
+
+  // Resolve which lead this deal belongs to
+  let leadId = deal ? deal.lead_id : (lead ? lead.id : null);
+  let leadObj = lead || (leadId ? leadsCache.find(l => l.id === leadId) : null);
+  if (!leadObj && _detailLead && _detailLead.id === leadId) leadObj = _detailLead;
+  const fixed = !!(deal || lead);   // lead is fixed when editing or opened from a lead
+
+  if (fixed) {
+    $('deal-lead-row').style.display = 'none';
+    $('deal-lead-fixed').style.display = '';
+    $('deal-lead-id').value = leadId || '';
+    let nm = leadObj ? leadObj.name : (deal ? deal.lead_name : '');
+    $('deal-lead-name').textContent = nm || '(lead)';
+  } else {
+    $('deal-lead-row').style.display = '';
+    $('deal-lead-fixed').style.display = 'none';
+    $('deal-lead-id').value = '';
+    $('deal-lead-sel').innerHTML = leadsCache.length
+      ? leadsCache.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')
+      : '<option value="">No leads available</option>';
+  }
+
+  $('deal-product').value  = deal ? (deal.product||'') : (leadObj ? (leadObj.product||'') : '');
+  $('deal-value').value    = deal ? deal.value : '';
+  $('deal-currency').value = deal ? deal.currency : 'NGN';
+  if (deal && !CURRENCIES.some(c=>c.code===deal.currency)) {
+    // currency not in list — add it so it shows
+    const o=document.createElement('option'); o.value=deal.currency; o.textContent=deal.currency; $('deal-currency').appendChild(o); $('deal-currency').value=deal.currency;
+  }
+  $('deal-stage').value    = deal ? deal.stage : 'Quoted';
+  $('deal-paid').value     = deal ? deal.amount_paid : '';
+  delete $('deal-paid').dataset.touched;
+  if (deal && Number(deal.amount_paid) > 0) $('deal-paid').dataset.touched = '1';
+  $('deal-date').value     = (deal ? (deal.deal_date||'') : new Date().toISOString()).slice(0,10);
+
+  updateDealFormVisibility();
+  openModal('mo-deal');
+}
+
+function editDeal(id) {
+  let d = dealsCache.find(x => x.id === id);
+  if (!d && _detailLead) d = (_detailLead.deals||[]).find(x => x.id === id);
+  if (d) openDealModal(d, null);
+}
+
+// Open a new-deal modal for a specific lead (used from the lead detail view)
+function openDealModalForLead(leadId) {
+  const lead = (_detailLead && _detailLead.id === leadId)
+    ? _detailLead
+    : (leadsCache.find(l => l.id === leadId) || { id: leadId, name: 'Lead #' + leadId, product: '' });
+  openDealModal(null, lead);
+}
+
+/* ─── Deal detail / timeline ─── */
+async function openDealDetail(id) {
+  const d = await api('GET', `/deals/${id}`);
+  _dealDetailId = id;
+  $('deald-title').innerHTML = `${esc(fmtMoney(d.value,d.currency))} <span style="font-size:12px;color:var(--text3)">${esc(d.currency)}</span>`;
+  $('deald-edit-btn').onclick = () => openDealModal(d, null);
+  $('deald-del-btn').onclick  = () => deleteDeal(id);
+
+  const invoiced = (d.stage==='Invoiced' || d.stage==='Invoice Paid');
+  const pct = d.value ? Math.round(d.amount_paid/d.value*100) : 0;
+  const evs = d.events || [];
+  const icon = t => ({Created:'🎬', Stage:'🔀', Payment:'💵', Value:'✏️'}[t] || '📌');
+
+  $('deald-body').innerHTML = `
+    <div class="card" style="margin-bottom:14px"><div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 24px">
+        <div><div class="form-label">Lead</div><div style="margin-top:4px"><span style="color:#7fa2ff;cursor:pointer" onclick="closeModal('mo-deal-detail');openDetail(${d.lead_id})">${esc(d.lead_name)}</span></div></div>
+        <div><div class="form-label">Product / Services</div><div style="margin-top:4px">${esc(d.product||'—')}</div></div>
+        <div><div class="form-label">Value</div><div style="margin-top:4px;font-weight:700">${esc(fmtMoney(d.value,d.currency))} <span style="font-size:11px;color:var(--text3)">${esc(d.currency)}</span></div></div>
+        <div><div class="form-label">Stage</div><div style="margin-top:6px">${dealStageBadge(d.stage)}</div></div>
+        <div><div class="form-label">Deal Date</div><div style="margin-top:4px;color:var(--text2)">${fd(d.deal_date)}</div></div>
+        <div><div class="form-label">Contributors</div><div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${(d.owners||[]).map(o=>av(o.initials,22,9)).join('') || '—'}</div></div>
+        ${invoiced ? `<div style="grid-column:1/-1">
+          <div class="form-label">🧾 Invoice Payment</div>
+          <div style="margin-top:6px">${esc(d.payment_status)} — ${esc(fmtMoney(d.amount_paid,d.currency))} of ${esc(fmtMoney(d.value,d.currency))} (${pct}%)
+            <div class="owner-bar-bg" style="max-width:240px;margin-top:6px"><div class="owner-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>` : ''}
+      </div>
+    </div></div>
+    <div class="card">
+      <div class="card-header"><span>🕒</span><div class="card-title">Deal Timeline</div><span style="margin-left:auto;font-size:12px;color:var(--text3)">${evs.length} events</span></div>
+      <div class="card-body">
+        ${evs.length ? `<div class="timeline">${evs.map(e => `
+          <div class="tl-item">
+            <div class="tl-dot">${icon(e.event_type)}</div>
+            <div class="tl-content">
+              <div class="tl-title">${esc(e.event_type)}</div>
+              <div class="tl-desc">${esc(e.detail)}</div>
+              <div class="tl-meta"><span>${fdt(e.created_at)}</span>${e.done_by_name ? `<span>by ${esc(e.done_by_name)}</span>` : ''}</div>
+            </div>
+          </div>`).join('')}</div>` : emptyHTML('🕒','No timeline events yet')}
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-header"><span>✅</span><div class="card-title">My To-Dos</div></div>
+      <div class="card-body">
+        <div id="deal-todos-${d.id}" style="margin-bottom:10px"></div>
+        <div style="display:flex;gap:6px">
+          <input class="form-control" id="deal-todo-input-${d.id}" placeholder="Add a task for yourself…" style="font-size:12px" onkeydown="if(event.key==='Enter')addDealTodo(${d.id},${d.lead_id})">
+          <button class="btn btn-primary btn-sm" onclick="addDealTodo(${d.id},${d.lead_id})">＋</button>
+        </div>
+      </div>
+    </div>`;
+  openModal('mo-deal-detail');
+  renderDealTodos(d.id);
+}
+
+async function saveDeal() {
+  const id = $('deal-id').value;
+  const leadId = $('deal-lead-id').value || $('deal-lead-sel').value;
+  if (!leadId) { toast('Please choose a lead','⚠️'); return; }
+  const product = $('deal-product').value.trim();
+  if (!product) { toast('Product / Services is required','⚠️'); return; }
+  const value = parseFloat($('deal-value').value);
+  if (!(value > 0)) { toast('Deal value must be greater than 0','⚠️'); return; }
+
+  const body = {
+    leadId: Number(leadId),
+    product,
+    value,
+    currency: $('deal-currency').value,
+    stage: $('deal-stage').value,
+    paymentStatus: dealPayStatusFromAmount(),
+    amountPaid: parseFloat($('deal-paid').value) || 0,
+    dealDate: $('deal-date').value || new Date().toISOString().slice(0,10)
+  };
+  try {
+    if (id) await api('PUT',  `/deals/${id}`, body);
+    else    await api('POST', '/deals',        body);
+    toast(id ? 'Deal updated ✓' : 'Deal created ✓','💰');
+    closeModal('mo-deal');
+    await loadDeals();
+    // refresh whatever page is visible
+    const p = curPage();
+    if (p === 'deals') renderDeals();
+    else if (p === 'reports') { await loadLeads(); renderReports(); }
+    else if (p === 'dashboard') { await loadLeads(); renderDash(); }
+    // if a lead detail is open, refresh it
+    if ($('mo-detail').classList.contains('open') && _detailLeadId) openDetail(_detailLeadId);
+    // if a deal timeline is open, refresh it
+    if ($('mo-deal-detail').classList.contains('open') && _dealDetailId) openDealDetail(_dealDetailId);
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+async function deleteDeal(id) {
+  const ok = await confirm2('Delete this deal? This cannot be undone.','Delete Deal?','🗑️','Delete','btn-danger');
+  if (!ok) return;
+  try {
+    await api('DELETE', `/deals/${id}`);
+    toast('Deal deleted','🗑️');
+    await loadDeals();
+    const p = curPage();
+    if (p === 'deals') renderDeals();
+    else if (p === 'reports') { await loadLeads(); renderReports(); }
+    else if (p === 'dashboard') { await loadLeads(); renderDash(); }
+    if ($('mo-detail').classList.contains('open') && _detailLeadId) openDetail(_detailLeadId);
+    if ($('mo-deal-detail').classList.contains('open')) { closeModal('mo-deal-detail'); _dealDetailId = null; }
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+/* ─────────────── TODOS / TASKS ─────────────── */
+function todayStr() { return new Date().toISOString().slice(0,10); }
+const PRIO_COL = { High:'#ff4f6a', Normal:'#4f7cff', Low:'#888' };
+function prioChip(p) { return `<span class="badge" style="background:${(PRIO_COL[p]||'#888')}22;color:${PRIO_COL[p]||'#aaa'};border:1px solid ${(PRIO_COL[p]||'#888')}55;font-size:10px">${esc(p)}</span>`; }
+
+function dueLabel(t) {
+  if (!t.due_date) return '<span style="color:var(--text3);font-size:11px">No date</span>';
+  const today = todayStr();
+  let col = 'var(--text2)', txt = fd(t.due_date);
+  if (!t.done) {
+    if (t.due_date < today)       { col = '#ff4f6a'; txt = 'Overdue · ' + fd(t.due_date); }
+    else if (t.due_date === today){ col = '#ffb347'; txt = 'Today'; }
+  }
+  return `<span style="color:${col};font-size:11px;font-weight:600">📅 ${txt}</span>`;
+}
+
+function todoRow(t, showOwner) {
+  const linkLead = t.lead_id ? `<span class="chip" style="font-size:10px;padding:2px 8px;cursor:pointer" onclick="event.stopPropagation();openDetail(${t.lead_id})">🎯 ${esc(t.lead_name||'Lead')}</span>` : '';
+  const linkDeal = t.deal_id ? `<span class="chip" style="font-size:10px;padding:2px 8px;cursor:pointer" onclick="event.stopPropagation();openDealDetail(${t.deal_id})">💰 ${esc(t.deal_product||'Deal')}</span>` : '';
+  const owner = showOwner ? av(t.user_initials||'?',20,8) : '';
+  const canEdit = (t.user_id===ME.id) || (t.created_by===ME.id) || ME.isAdmin;
+  return `<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+    <input type="checkbox" ${t.done?'checked':''} ${canEdit?'':'disabled'} onchange="toggleTodo(${t.id},this.checked)" style="margin-top:3px;width:16px;height:16px;cursor:pointer;flex-shrink:0">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text3)':''}">${esc(t.title)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">
+        ${dueLabel(t)} ${prioChip(t.priority)} ${linkLead} ${linkDeal} ${owner}
+      </div>
+    </div>
+    ${canEdit?`<button class="btn btn-danger btn-xs" onclick="deleteTodo(${t.id})" style="flex-shrink:0">🗑️</button>`:''}
+  </div>`;
+}
+
+function groupTodos(list) {
+  const today = todayStr();
+  const g = { overdue:[], today:[], upcoming:[], nodate:[], done:[] };
+  list.forEach(t => {
+    if (t.done) { g.done.push(t); return; }
+    if (!t.due_date) { g.nodate.push(t); return; }
+    if (t.due_date < today) g.overdue.push(t);
+    else if (t.due_date === today) g.today.push(t);
+    else g.upcoming.push(t);
+  });
+  return g;
+}
+
+function renderTasks() {
+  const wrap = $('tasks-scope-wrap'), sel = $('tasks-scope');
+  if (ME.isAdmin) {
+    wrap.style.display = '';
+    if (!sel.dataset.built) {
+      sel.innerHTML = `<option value="mine">My tasks</option><option value="all">Everyone (team)</option>` +
+        (ALL_USERS||[]).map(u => `<option value="${u.id}">${esc(u.full_name)}</option>`).join('');
+      sel.dataset.built = '1';
+    }
+  } else { wrap.style.display = 'none'; }
+
+  const ls = $('todo-lead');
+  if (ls) ls.innerHTML = `<option value="">— none —</option>` + leadsCache.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+
+  const teamView = ME.isAdmin && sel && sel.value && sel.value !== 'mine';
+  const g = groupTodos(todosCache);
+  const sec = (title, arr, color) => arr.length ? `
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><span style="color:${color}">●</span><div class="card-title">${title}</div><span style="margin-left:auto;font-size:12px;color:var(--text3)">${arr.length}</span></div>
+      <div class="card-body" style="padding-top:4px;padding-bottom:4px">${arr.map(t => todoRow(t, teamView)).join('')}</div>
+    </div>` : '';
+
+  let html = '';
+  if (teamView) {
+    const byUser = {};
+    todosCache.forEach(t => { (byUser[t.user_id] = byUser[t.user_id] || { name:t.user_name, ini:t.user_initials, items:[] }).items.push(t); });
+    const ids = Object.keys(byUser);
+    html = ids.length ? ids.map(uid => {
+      const u = byUser[uid]; const open = u.items.filter(x => !x.done).length;
+      return `<div class="card" style="margin-bottom:14px">
+        <div class="card-header">${av(u.ini||'?',24,10)}<div class="card-title">${esc(u.name)}</div><span style="margin-left:auto;font-size:12px;color:var(--text3)">${open} open · ${u.items.length} total</span></div>
+        <div class="card-body" style="padding-top:4px;padding-bottom:4px">${u.items.map(t => todoRow(t,false)).join('')}</div>
+      </div>`;
+    }).join('') : `<div class="card"><div class="card-body">${emptyHTML('✅','No tasks for the team yet')}</div></div>`;
+  } else {
+    html = sec('Overdue',g.overdue,'#ff4f6a') + sec('Today',g.today,'#ffb347') +
+           sec('Upcoming',g.upcoming,'#4f7cff') + sec('No date',g.nodate,'#888') + sec('Completed',g.done,'#50e8a0');
+    if (!todosCache.length) html = `<div class="card"><div class="card-body">${emptyHTML('✅','No tasks yet — add one above')}</div></div>`;
+  }
+  $('tasks-body').innerHTML = html;
+}
+
+async function addTodo() {
+  const title = $('todo-title').value.trim();
+  if (!title) { toast('Enter a task','⚠️'); return; }
+  const body = { title, priority:$('todo-priority').value, dueDate:$('todo-due').value||null };
+  const lid = $('todo-lead').value; if (lid) body.leadId = Number(lid);
+  const sel = $('tasks-scope');
+  if (ME.isAdmin && sel && sel.value && !['mine','all'].includes(sel.value)) body.userId = Number(sel.value);
+  try {
+    await api('POST','/todos',body);
+    $('todo-title').value=''; $('todo-due').value=''; $('todo-lead').value='';
+    toast('Task added ✓','✅');
+    await loadTodos(); renderTasks();
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+async function toggleTodo(id, done) {
+  try {
+    await api('PUT',`/todos/${id}`,{ done });
+    await loadTodos();
+    const p = curPage();
+    if (p==='tasks') renderTasks(); else if (p==='dashboard') renderDash();
+    if ($('mo-detail').classList.contains('open') && _detailLeadId) renderLeadTodos(_detailLeadId);
+    if ($('mo-deal-detail').classList.contains('open') && _dealDetailId) renderDealTodos(_dealDetailId);
+  } catch(e) { toast(e.message,'❌'); await loadTodos(); }
+}
+
+async function deleteTodo(id) {
+  const ok = await confirm2('Delete this task?','Delete Task?','🗑️','Delete','btn-danger');
+  if (!ok) return;
+  try {
+    await api('DELETE',`/todos/${id}`); toast('Task deleted','🗑️'); await loadTodos();
+    const p = curPage();
+    if (p==='tasks') renderTasks(); else if (p==='dashboard') renderDash();
+    if ($('mo-detail').classList.contains('open') && _detailLeadId) renderLeadTodos(_detailLeadId);
+    if ($('mo-deal-detail').classList.contains('open') && _dealDetailId) renderDealTodos(_dealDetailId);
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+function renderDashTasks() {
+  const el = $('dash-tasks'); if (!el) return;
+  const today = todayStr();
+  const mine = todosCache.filter(t => t.user_id===ME.id && !t.done && t.due_date && t.due_date <= today)
+                         .sort((a,b) => (a.due_date < b.due_date ? -1 : 1));
+  el.innerHTML = mine.length ? mine.map(t => todoRow(t,false)).join('')
+    : `<div style="color:var(--text3);font-size:13px;padding:6px 0">🎉 Nothing due today. <span style="cursor:pointer;color:#7fa2ff" onclick="go('tasks')">Plan your day →</span></div>`;
+}
+
+/* Per-lead / per-deal personal todos (each user sees only their own) */
+async function renderLeadTodos(leadId) {
+  const box = $('lead-todos-'+leadId); if (!box) return;
+  let list; try { list = await api('GET',`/todos?leadId=${leadId}`); } catch(e) { list = []; }
+  list = list.filter(t => t.user_id===ME.id);
+  box.innerHTML = list.length ? list.map(t => todoRow(t,false)).join('') : `<div style="font-size:12px;color:var(--text3);margin-bottom:8px">No personal tasks for this lead yet.</div>`;
+}
+async function addLeadTodo(leadId) {
+  const inp = $('lead-todo-input-'+leadId); const title = inp.value.trim();
+  if (!title) { toast('Enter a task','⚠️'); return; }
+  try { await api('POST','/todos',{ title, leadId }); inp.value=''; toast('Task added ✓','✅'); await loadTodos(); renderLeadTodos(leadId); }
+  catch(e) { toast(e.message,'❌'); }
+}
+async function renderDealTodos(dealId) {
+  const box = $('deal-todos-'+dealId); if (!box) return;
+  let list; try { list = await api('GET',`/todos?dealId=${dealId}`); } catch(e) { list = []; }
+  list = list.filter(t => t.user_id===ME.id);
+  box.innerHTML = list.length ? list.map(t => todoRow(t,false)).join('') : `<div style="font-size:12px;color:var(--text3);margin-bottom:8px">No personal tasks for this deal yet.</div>`;
+}
+async function addDealTodo(dealId, leadId) {
+  const inp = $('deal-todo-input-'+dealId); const title = inp.value.trim();
+  if (!title) { toast('Enter a task','⚠️'); return; }
+  try { await api('POST','/todos',{ title, dealId, leadId }); inp.value=''; toast('Task added ✓','✅'); await loadTodos(); renderDealTodos(dealId); }
+  catch(e) { toast(e.message,'❌'); }
+}
+
+/* ─────────────── USER MANAGEMENT ─────────────── */
+function getRPC(name) {
+  if (name==='Superadmin')    return 'sa';
+  if (name==='CRM Executive') return 'crm';
+  return '';
+}
+
+function renderUsersTable() {
+  if (!ALL_USERS.length) {
+    $('users-body').innerHTML = `<tr><td colspan="7"><div style="padding:24px">${emptyHTML('👥','No users found')}</div></td></tr>`;
+    return;
+  }
+  $('users-body').innerHTML = ALL_USERS.map(u => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${av(u.initials, 32, 12)}
+          <div>
+            <div style="font-weight:600">${esc(u.fullName)}</div>
+            <div style="font-size:10px;color:var(--text3)">${esc(u.initials)}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-size:13px">${esc(u.username)}</td>
+      <td style="font-size:12px;color:var(--text2)">${esc(u.email)}</td>
+      <td>
+        <div style="display:flex;flex-wrap:wrap;gap:3px">
+          ${(u.roles||[]).map(r => `<span class="rpill ${getRPC(r.name)}">${esc(r.name)}</span>`).join('')}
+        </div>
+      </td>
+      <td>
+        <div class="user-status">
+          <span class="status-dot ${u.isActive?'dot-on':'dot-off'}"></span>
+          <span style="font-size:12px;color:var(--text2)">${u.isActive?'Active':'Inactive'}</span>
+        </div>
+      </td>
+      <td style="font-size:12px;color:var(--text3)">${fd(u.createdAt)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-xs" onclick="openUserModal(${u.id})">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"    onclick="deleteUser(${u.id},'${esc(u.fullName)}')">🗑️ Delete</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function openUserModal(uid=null) {
+  await loadRoles();
+  $('uf-id').value = uid || '';
+  $('user-modal-title').textContent = uid ? 'Edit User' : 'Add User';
+  $('pw-note').textContent = uid ? '(leave blank to keep)' : '(required)';
+  let user = null;
+  if (uid) {
+    user = ALL_USERS.find(u => u.id===uid);
+    $('uf-username').value = user.username;
+    $('uf-fullname').value = user.fullName;
+    $('uf-email').value    = user.email;
+    $('uf-initials').value = user.initials;
+    $('uf-pw').value       = '';
+    $('uf-active').value   = user.isActive ? '1' : '0';
+  } else {
+    ['uf-username','uf-fullname','uf-email','uf-initials','uf-pw'].forEach(id => $(id).value='');
+    $('uf-active').value = '1';
+  }
+  const checked = new Set((user?.roles||[]).map(r=>r.id));
+  $('role-grid').innerHTML = ALL_ROLES.map(r => `
+    <label class="role-check${checked.has(r.id)?' on':''}" id="rc-${r.id}">
+      <input type="checkbox" id="rcb-${r.id}" value="${r.id}"
+        ${checked.has(r.id)?'checked':''}
+        onchange="this.closest('.role-check').classList.toggle('on',this.checked)">
+      <div>
+        <div class="role-name">${esc(r.name)}</div>
+        <div class="role-desc">${esc(r.description)}</div>
+      </div>
+    </label>`).join('');
+  openModal('mo-user');
+}
+
+async function saveUser() {
+  const id       = $('uf-id').value;
+  const username = $('uf-username').value.trim();
+  const fullName = $('uf-fullname').value.trim();
+  const email    = $('uf-email').value.trim();
+  const pw       = $('uf-pw').value;
+  const initials = $('uf-initials').value.trim();
+  const isActive = $('uf-active').value === '1';
+  const roleIds  = ALL_ROLES.filter(r => { const c=$(`rcb-${r.id}`); return c && c.checked; }).map(r=>r.id);
+
+  if (!fullName || !email || (!id && !pw)) { toast('Please fill all required fields','⚠️'); return; }
+  if (!id && !username)                    { toast('Username is required','⚠️'); return; }
+  if (!roleIds.length)                     { toast('Assign at least one role','⚠️'); return; }
+
+  const body = { fullName, email, initials, isActive, roleIds };
+  if (pw) body.password = pw;
+  if (!id) body.username = username;
+
+  try {
+    if (id) await api('PUT',  `/users/${id}`, body);
+    else    await api('POST', '/users',        body);
+    toast(id ? 'User updated ✓' : 'User created ✓');
+    closeModal('mo-user');
+    await loadUsers();
+    renderUsersTable();
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+async function deleteUser(id, name) {
+  const ok = await confirm2(
+    `Delete "${name}"? This action cannot be undone.`,
+    'Delete User?','🗑️','Yes, Delete','btn-danger'
+  );
+  if (!ok) return;
+  try {
+    await api('DELETE', `/users/${id}`);
+    toast(`${name} deleted`,'🗑️');
+    await loadUsers();
+    renderUsersTable();
+  } catch(e) { toast(e.message,'❌'); }
+}
+
+/* ─────────────── REPORTS ─────────────── */
+function clearRepDates() { $('rep-from').value=''; $('rep-to').value=''; renderReports(); }
+
+function dealsInRange() {
+  const from = $('rep-from') ? $('rep-from').value : '';
+  const to   = $('rep-to')   ? $('rep-to').value   : '';
+  return dealsCache.filter(d => {
+    const date = (d.deal_date || '').slice(0,10);
+    if (from && date < from) return false;
+    if (to   && date > to)   return false;
+    return true;
+  });
+}
+
+function renderReports() {
+  const ls = leadsCache;
+  const bs = s => ls.filter(l=>l.status===s).length;
+
+  // ── Closed amount by currency (date-filtered) ──
+  const fdeals = dealsInRange();
+  const agg = aggregateByCurrency(fdeals);
+  const curKeys = Object.keys(agg).sort((a,b) => agg[b].total - agg[a].total);
+  $('report-closed-body').innerHTML = curKeys.length
+    ? curKeys.map(c => {
+        const m = agg[c];
+        const st = m.stages;
+        return `<tr>
+          <td style="font-weight:700">${esc(c)}</td>
+          <td>${m.count}</td>
+          <td>${esc(fmtMoney(st['Quoted']||0, c))}</td>
+          <td>${esc(fmtMoney(st['Negotiated']||0, c))}</td>
+          <td>${esc(fmtMoney(st['Invoiced']||0, c))}</td>
+          <td>${esc(fmtMoney(st['Invoice Paid']||0, c))}</td>
+          <td style="font-weight:700;color:#50e8a0">${esc(fmtMoney(m.total, c))}</td>
+          <td>${esc(fmtMoney(m.collected, c))}</td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="8"><div style="padding:20px">${emptyHTML('💰','No closed deals in this range')}</div></td></tr>`;
+
+  // ── Contributor evaluation (date-filtered) ──
+  const cAgg = aggregateByContributor(fdeals);
+  const cArr = Object.values(cAgg).sort((a,b) => {
+    const sa = Object.values(a.byCur).reduce((x,y)=>x+y,0);
+    const sb = Object.values(b.byCur).reduce((x,y)=>x+y,0);
+    return sb - sa;
+  });
+  $('report-contrib-body').innerHTML = cArr.length
+    ? cArr.map(c => `<tr>
+        <td><div style="display:flex;align-items:center;gap:10px">${av(c.owner.initials,30,11)}<span style="font-weight:600">${esc(c.owner.full_name)}</span></div></td>
+        <td>${c.count}</td>
+        <td><div style="display:flex;gap:5px;flex-wrap:wrap">${currencyTotalsHTML(c.byCur)}</div></td>
+      </tr>`).join('')
+    : `<tr><td colspan="3"><div style="padding:20px">${emptyHTML('🏆','No contributors with closed deals in this range')}</div></td></tr>`;
+
+  $('report-stats').innerHTML = `
+    <div class="stat-card" style="--c:#4f7cff">  <div class="stat-label">Total Leads</div>   <div class="stat-value">${ls.length}</div></div>
+    <div class="stat-card" style="--c:#ffb347">  <div class="stat-label">Quoted</div>         <div class="stat-value">${bs('Quoted')}</div>      <div class="stat-sub">Proposal stage</div></div>
+    <div class="stat-card" style="--c:#7b5ea7">  <div class="stat-label">Progressing</div>    <div class="stat-value">${bs('Progressing')}</div> <div class="stat-sub">Negotiation</div></div>
+    <div class="stat-card" style="--c:#3dd68c">  <div class="stat-label">Converted</div>      <div class="stat-value">${bs('Converted')}</div>   <div class="stat-sub">Win rate ${ls.length?Math.round(bs('Converted')/ls.length*100):0}%</div></div>
+  `;
+
+  // ── Report by Product / Services ──
+  const groups = {};
+  ls.forEach(l => {
+    const key = (l.product && l.product.trim()) ? l.product.trim() : 'Unassigned';
+    if (!groups[key]) groups[key] = { total:0, Hot:0, Quoted:0, Progressing:0, Converted:0, Lost:0 };
+    const g = groups[key];
+    g.total++;
+    if (l.temp === 'Hot') g.Hot++;
+    if (g[l.status] !== undefined) g[l.status]++;
+  });
+  const keys = Object.keys(groups).sort((a,b) => groups[b].total - groups[a].total);
+  $('report-product-body').innerHTML = keys.length
+    ? keys.map(k => {
+        const g = groups[k];
+        const win = g.total ? Math.round(g.Converted / g.total * 100) : 0;
+        return `<tr>
+          <td style="font-weight:600">${esc(k)}</td>
+          <td>${g.total}</td>
+          <td>${g.Hot}</td>
+          <td>${g.Quoted}</td>
+          <td>${g.Progressing}</td>
+          <td style="color:#50e8a0;font-weight:600">${g.Converted}</td>
+          <td style="color:var(--text3)">${g.Lost}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="owner-bar-bg" style="flex:1;max-width:90px"><div class="owner-bar-fill" style="width:${win}%"></div></div>
+              <span style="font-size:12px;font-weight:600">${win}%</span>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="8"><div style="padding:24px">${emptyHTML('📦','No leads yet')}</div></td></tr>`;
+
+  // ── All Leads Summary ──
+  $('report-body').innerHTML = ls.map((l,i) => `
+    <tr onclick="openDetail(${l.id})" style="cursor:pointer">
+      <td style="color:var(--text3)">${i+1}</td>
+      <td>
+        <div style="font-weight:600">${esc(l.name)}</div>
+        <div style="font-size:11px;color:var(--text3)">${esc(l.email||'')}</div>
+      </td>
+      <td style="font-size:12px;color:var(--text2)">${esc(l.product||'—')}</td>
+      <td>${statusBadge(l.status)}</td>
+      <td>${tempBadge(l.temp)}</td>
+      <td style="font-size:12px;color:var(--text2)">${esc(l.source||'')}</td>
+      <td>
+        ${(l.owners||[]).map(o=>`<span class="chip" style="padding:2px 8px;font-size:10px">${esc(o.initials)}</span>`).join('')}
+      </td>
+      <td style="font-size:12px;color:var(--text3)">${(l.actions||[]).length}A · ${(l.responses||[]).length}R</td>
+    </tr>`).join('');
+}
+
+/* ─────────────── GLOBAL SEARCH ─────────────── */
+$('global-search').addEventListener('input', () => {
+  if (curPage() === 'allleads') renderLeads();
+});
+
+/* ─────────────── ENTER ON LOGIN ─────────────── */
+$('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+$('login-user').addEventListener('keydown', e => { if(e.key==='Enter') $('login-pass').focus(); });
+
+/* ─────────────── CLOSE MODALS ON OVERLAY CLICK ─────────────── */
+document.querySelectorAll('.modal-overlay').forEach(o =>
+  o.addEventListener('click', e => { if(e.target===o) closeModal(o.id); })
+);
+
+/* ─────────────── BOOT ─────────────── */
+boot();
+
+/* ─────────────── PWA: service worker + install ─────────────── */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+let _deferredInstall = null;
+function showInstallButton() {
+  if (document.getElementById('pwa-install')) return;
+  const btn = document.createElement('button');
+  btn.id = 'pwa-install';
+  btn.innerHTML = '⬇️ Install app';
+  btn.style.cssText = [
+    'position:fixed','right:18px','bottom:18px','z-index:9999',
+    'padding:11px 16px','border:none','border-radius:12px','cursor:pointer',
+    'font-family:inherit','font-size:13px','font-weight:600','color:#fff',
+    'background:linear-gradient(135deg,#4f7cff,#7b5ea7)',
+    'box-shadow:0 8px 24px rgba(79,124,255,.35)'
+  ].join(';');
+  btn.onclick = async () => {
+    if (!_deferredInstall) return;
+    _deferredInstall.prompt();
+    try { await _deferredInstall.userChoice; } catch (e) {}
+    _deferredInstall = null;
+    btn.remove();
+  };
+  document.body.appendChild(btn);
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  _deferredInstall = e;
+  showInstallButton();
+});
+window.addEventListener('appinstalled', () => {
+  _deferredInstall = null;
+  const b = document.getElementById('pwa-install');
+  if (b) b.remove();
+  try { toast('App installed ✓','📲'); } catch (e) {}
+});
+</script>
+</body>
+</html>

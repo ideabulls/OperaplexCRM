@@ -1,0 +1,111 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const { getDb } = require('../db/init');
+
+const router = express.Router();
+
+function requireAuth(req, res, next) {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  next();
+}
+
+function hasAdminAccess(session) {
+  const roles = session.roles || [];
+  return roles.includes('Superadmin') || roles.includes('Admin');
+}
+
+// POST /api/auth/login
+router.post('/login', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password required' });
+    }
+
+    const db = await getDb();
+
+    const user = db.get2(
+      'SELECT * FROM users WHERE username = ? AND is_active = 1',
+      [username]
+    );
+
+    if (!user || !bcrypt.compareSync(password, user.password)) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const roles = db.all2(
+      `SELECT r.name
+       FROM roles r
+       JOIN user_roles ur ON ur.role_id = r.id
+       WHERE ur.user_id = ?`,
+      [user.id]
+    ).map(r => r.name);
+
+    req.session.userId = user.id;
+    req.session.roles = roles;
+
+    res.json({
+      id: user.id,
+      username: user.username,
+      fullName: user.full_name,
+      email: user.email,
+      initials: user.initials,
+      roles,
+      isSuperadmin: roles.includes('Superadmin'),
+      isAdmin: roles.includes('Admin') || roles.includes('Superadmin')
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/logout
+router.post('/logout', (req, res) => {
+  req.session.destroy(() => res.json({ ok: true }));
+});
+
+// GET /api/auth/me
+router.get('/me', requireAuth, async (req, res) => {
+  try {
+    const db = await getDb();
+
+    const user = db.get2(
+      'SELECT * FROM users WHERE id = ?',
+      [req.session.userId]
+    );
+
+    if (!user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const roles = db.all2(
+      `SELECT r.name
+       FROM roles r
+       JOIN user_roles ur ON ur.role_id = r.id
+       WHERE ur.user_id = ?`,
+      [user.id]
+    ).map(r => r.name);
+
+    res.json({
+      id: user.id,
+      username: user.username,
+      fullName: user.full_name,
+      email: user.email,
+      initials: user.initials,
+      roles,
+      isSuperadmin: roles.includes('Superadmin'),
+      isAdmin: roles.includes('Admin') || roles.includes('Superadmin')
+    });
+  } catch (err) {
+    console.error('/auth/me error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+module.exports = router;
+module.exports.requireAuth = requireAuth;
+module.exports.hasAdminAccess = hasAdminAccess;

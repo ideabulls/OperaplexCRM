@@ -48,6 +48,27 @@ app.use('/api', (req, res, next) => {
   res.set('Expires', '0');
   next();
 });
+// Health check: says whether settings are present and the database answers.
+// Shows no secrets, only yes/no and an error code, so it is safe to share.
+app.get('/api/health', async (req, res) => {
+  const out = {
+    databaseUrlSet: !!process.env.DATABASE_URL,
+    sessionSecretSet: !!process.env.SESSION_SECRET,
+    database: 'unknown',
+  };
+  try {
+    const r = await getPool().query('select count(*)::int as users from users');
+    out.database = 'ok';
+    out.users = r.rows[0].users;
+    const s = await getPool().query("select to_regclass('public.session') is not null as ok");
+    out.sessionTable = s.rows[0].ok ? 'ok' : 'missing';
+  } catch (err) {
+    out.database = 'error';
+    out.errorCode = err.code || null;
+    out.errorMessage = String(err.message || err).replace(/postgres(ql)?:\/\/[^\s]+/g, '[hidden]').slice(0, 200);
+  }
+  res.status(out.database === 'ok' ? 200 : 500).json(out);
+});
 app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadsRoutes);
 app.use('/api/users', usersRoutes);

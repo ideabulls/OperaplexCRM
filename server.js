@@ -23,8 +23,17 @@ app.use(express.json({ limit: '5mb' })); // CSV imports post many records at onc
 
 // Sessions live in Postgres (table "session"), so logins survive restarts and
 // work across Vercel's many short-lived instances.
+// If DATABASE_URL can't be read, keep the app up (so /api/health can say
+// why) instead of crashing every request with FUNCTION_INVOCATION_FAILED.
+let sessionStore;
+try {
+  sessionStore = new PgSession({ pool: getPool(), tableName: 'session' });
+} catch (err) {
+  console.error('Session store not started:', err.message);
+}
+
 app.use(session({
-  store: new PgSession({ pool: getPool(), tableName: 'session' }),
+  store: sessionStore,
   secret: process.env.SESSION_SECRET || 'local-dev-only-secret',
   resave: false,
   saveUninitialized: false,

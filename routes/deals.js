@@ -1,5 +1,5 @@
 const express = require('express');
-const { getDb } = require('../db/init');
+const { getDb } = require('../db');
 const authModule = require('./auth');
 
 const router = express.Router();
@@ -10,15 +10,15 @@ const PAY    = ['Unpaid', 'Partially Paid', 'Fully Paid'];
 
 function isInvoiced(stage) { return stage === 'Invoiced' || stage === 'Invoice Paid'; }
 
-function logEvent(db, dealId, type, detail, userId) {
-  db.exec2(
+async function logEvent(db, dealId, type, detail, userId) {
+  await db.exec2(
     `INSERT INTO deal_events (deal_id, event_type, detail, done_by, created_at) VALUES (?,?,?,?,?)`,
     [dealId, type, detail, userId || null, new Date().toISOString()]
   );
 }
 
-function fetchEvents(db, dealId) {
-  return db.all2(
+async function fetchEvents(db, dealId) {
+  return await db.all2(
     `SELECT e.id, e.deal_id, e.event_type, e.detail, e.done_by, e.created_at, u.full_name AS done_by_name
      FROM deal_events e
      LEFT JOIN users u ON u.id = e.done_by
@@ -28,8 +28,8 @@ function fetchEvents(db, dealId) {
   );
 }
 
-function fetchOwners(db, leadId) {
-  return db.all2(
+async function fetchOwners(db, leadId) {
+  return await db.all2(
     `SELECT u.id, u.full_name, u.initials
      FROM lead_owners lo
      JOIN users u ON u.id = lo.user_id
@@ -38,12 +38,12 @@ function fetchOwners(db, leadId) {
   );
 }
 
-function hydrate(db, deal) {
-  const lead = db.get2('SELECT name FROM leads WHERE id = ?', [deal.lead_id]);
+async function hydrate(db, deal) {
+  const lead = await db.get2('SELECT name FROM leads WHERE id = ?', [deal.lead_id]);
   return {
     ...deal,
     lead_name: lead ? lead.name : '(deleted lead)',
-    owners: fetchOwners(db, deal.lead_id)
+    owners: await fetchOwners(db, deal.lead_id)
   };
 }
 
@@ -88,8 +88,8 @@ router.get('/', requireAuth, async (req, res) => {
     if (where.length) sql += ' WHERE ' + where.join(' AND ');
     sql += ' ORDER BY deal_date DESC, id DESC';
 
-    const deals = db.all2(sql, params);
-    res.json(deals.map(x => hydrate(db, x)));
+    const deals = await db.all2(sql, params);
+    res.json(await Promise.all(deals.map(x => hydrate(db, x))));
   } catch (err) {
     console.error('GET /deals error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -101,10 +101,10 @@ router.get('/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const db = await getDb();
-    const deal = db.get2('SELECT * FROM deals WHERE id = ?', [id]);
+    const deal = await db.get2('SELECT * FROM deals WHERE id = ?', [id]);
     if (!deal) return res.status(404).json({ error: 'Deal not found' });
-    const out = hydrate(db, deal);
-    out.events = fetchEvents(db, id);
+    const out = await hydrate(db, deal);
+    out.events = await fetchEvents(db, id);
     res.json(out);
   } catch (err) {
     console.error('GET /deals/:id error:', err);
@@ -119,7 +119,7 @@ router.post('/', requireAuth, async (req, res) => {
     if (!leadId) return res.status(400).json({ error: 'A lead is required' });
 
     const db = await getDb();
-    const lead = db.get2('SELECT * FROM leads WHERE id = ?', [leadId]);
+    const lead = await db.get2('SELECT * FROM leads WHERE id = ?', [leadId]);
     if (!lead) return res.status(404).json({ error: 'Lead not found' });
 
     const n = normalise(req.body);
@@ -130,16 +130,16 @@ router.post('/', requireAuth, async (req, res) => {
     const dealDate = req.body.dealDate || new Date().toISOString();
     const now = new Date().toISOString();
 
-    db.exec2(
+    await db.exec2(
       `INSERT INTO deals (lead_id, title, product, value, currency, stage, payment_status, amount_paid, deal_date, created_by, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       [leadId, title, product, n.value, n.currency, n.stage, n.paymentStatus, n.amountPaid, dealDate, req.session.userId, now, now]
     );
 
     const newId = db.insertId();
-    logEvent(db, newId, 'Created', `Deal created — ${n.stage} · ${money(n.value, n.currency)}`, req.session.userId);
+    await logEvent(db, newId, 'Created', `Deal created — ${n.stage} · ${money(n.value, n.currency)}`, req.session.userId);
     if (n.amountPaid > 0) {
-      logEvent(db, newId, 'Payment', `Payment recorded: collected ${money(n.amountPaid, n.currency)} — ${n.paymentStatus}`, req.session.userId);
+      await logEvent(db, newId, 'Payment', `Payment recorded: collected ${money(n.amountPaid, n.currency)} — ${n.paymentStatus}`, req.session.userId);
     }
 
     res.json({ ok: true, id: newId });
@@ -154,7 +154,7 @@ router.put('/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const db = await getDb();
-    const existing = db.get2('SELECT * FROM deals WHERE id = ?', [id]);
+    const existing = await db.get2('SELECT * FROM deals WHERE id = ?', [id]);
     if (!existing) return res.status(404).json({ error: 'Deal not found' });
 
     const n = normalise(req.body, existing);
@@ -162,9 +162,9 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     const product  = (req.body.product  ?? existing.product).toString().trim();
     const title    = (req.body.title    ?? existing.title).toString().trim();
-    const dealDate = req.body.dealDate ?? existing.deal_date;
+    const dealDate = req.body.dealDate || existing.deal_date;
 
-    db.exec2(
+    await db.exec2(
       `UPDATE deals
        SET title = ?, product = ?, value = ?, currency = ?, stage = ?, payment_status = ?, amount_paid = ?, deal_date = ?, updated_at = ?
        WHERE id = ?`,
@@ -175,14 +175,14 @@ router.put('/:id', requireAuth, async (req, res) => {
     const uid = req.session.userId;
     if (existing.stage !== n.stage) {
       const extra = n.stage === 'Invoiced' ? ' (invoice raised)' : '';
-      logEvent(db, id, 'Stage', `Stage changed: ${existing.stage} → ${n.stage}${extra}`, uid);
+      await logEvent(db, id, 'Stage', `Stage changed: ${existing.stage} → ${n.stage}${extra}`, uid);
     }
     if (Number(existing.value) !== n.value || (existing.currency || '') !== n.currency) {
-      logEvent(db, id, 'Value', `Value updated: ${money(n.value, n.currency)}`, uid);
+      await logEvent(db, id, 'Value', `Value updated: ${money(n.value, n.currency)}`, uid);
     }
     if (Number(existing.amount_paid) !== n.amountPaid || (existing.payment_status || '') !== n.paymentStatus) {
       const pct = n.value > 0 ? Math.round(n.amountPaid / n.value * 100) : 0;
-      logEvent(db, id, 'Payment', `Payment updated: collected ${money(n.amountPaid, n.currency)} — ${n.paymentStatus} (${pct}%)`, uid);
+      await logEvent(db, id, 'Payment', `Payment updated: collected ${money(n.amountPaid, n.currency)} — ${n.paymentStatus} (${pct}%)`, uid);
     }
 
     res.json({ ok: true });
@@ -197,11 +197,11 @@ router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const db = await getDb();
-    const existing = db.get2('SELECT id FROM deals WHERE id = ?', [id]);
+    const existing = await db.get2('SELECT id FROM deals WHERE id = ?', [id]);
     if (!existing) return res.status(404).json({ error: 'Deal not found' });
 
-    db.exec2('DELETE FROM deal_events WHERE deal_id = ?', [id]);
-    db.exec2('DELETE FROM deals WHERE id = ?', [id]);
+    await db.exec2('DELETE FROM deal_events WHERE deal_id = ?', [id]);
+    await db.exec2('DELETE FROM deals WHERE id = ?', [id]);
     res.json({ ok: true });
   } catch (err) {
     console.error('DELETE /deals/:id error:', err);

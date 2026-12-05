@@ -1,5 +1,5 @@
 const express = require('express');
-const { getDb } = require('../db/init');
+const { getDb } = require('../db');
 const authModule = require('./auth');
 
 const router = express.Router();
@@ -10,8 +10,8 @@ function isAdminSession(req) {
   return roles.includes('Superadmin') || roles.includes('Admin');
 }
 
-function fetchOwners(db, leadId) {
-  return db.all2(
+async function fetchOwners(db, leadId) {
+  return await db.all2(
     `SELECT u.id, u.full_name, u.initials
      FROM lead_owners lo
      JOIN users u ON u.id = lo.user_id
@@ -20,8 +20,8 @@ function fetchOwners(db, leadId) {
   );
 }
 
-function fetchActions(db, leadId) {
-  return db.all2(
+async function fetchActions(db, leadId) {
+  return await db.all2(
     `SELECT
         a.id,
         a.lead_id,
@@ -40,8 +40,8 @@ function fetchActions(db, leadId) {
   );
 }
 
-function fetchResponses(db, leadId) {
-  return db.all2(
+async function fetchResponses(db, leadId) {
+  return await db.all2(
     `SELECT
         id,
         lead_id,
@@ -56,8 +56,8 @@ function fetchResponses(db, leadId) {
   );
 }
 
-function fetchDeals(db, leadId) {
-  return db.all2(
+async function fetchDeals(db, leadId) {
+  return await db.all2(
     `SELECT *
      FROM deals
      WHERE lead_id = ?
@@ -66,21 +66,21 @@ function fetchDeals(db, leadId) {
   );
 }
 
-function hydrateLead(db, lead) {
-  const deals = fetchDeals(db, lead.id);
+async function hydrateLead(db, lead) {
+  const deals = await fetchDeals(db, lead.id);
   return {
     ...lead,
-    owners: fetchOwners(db, lead.id),
-    actions: fetchActions(db, lead.id),
-    responses: fetchResponses(db, lead.id),
+    owners: await fetchOwners(db, lead.id),
+    actions: await fetchActions(db, lead.id),
+    responses: await fetchResponses(db, lead.id),
     deals,
     matured: deals.length > 0
   };
 }
 
-function userCanAccessLead(req, db, leadId) {
+async function userCanAccessLead(req, db, leadId) {
   if (isAdminSession(req)) return true;
-  const owner = db.get2(
+  const owner = await db.get2(
     'SELECT 1 as ok FROM lead_owners WHERE lead_id = ? AND user_id = ?',
     [leadId, req.session.userId]
   );
@@ -94,9 +94,9 @@ router.get('/', requireAuth, async (req, res) => {
 
     let leads;
     if (isAdminSession(req)) {
-      leads = db.all2(`SELECT * FROM leads ORDER BY created_at DESC, id DESC`);
+      leads = await db.all2(`SELECT * FROM leads ORDER BY created_at DESC, id DESC`);
     } else {
-      leads = db.all2(
+      leads = await db.all2(
         `SELECT l.*
          FROM leads l
          JOIN lead_owners lo ON lo.lead_id = l.id
@@ -106,7 +106,7 @@ router.get('/', requireAuth, async (req, res) => {
       );
     }
 
-    res.json(leads.map(l => hydrateLead(db, l)));
+    res.json(await Promise.all(leads.map(l => hydrateLead(db, l))));
   } catch (err) {
     console.error('GET /leads error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -119,16 +119,16 @@ router.get('/:id', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    const lead = db.get2('SELECT * FROM leads WHERE id = ?', [id]);
+    const lead = await db.get2('SELECT * FROM leads WHERE id = ?', [id]);
     if (!lead) {
       return res.status(404).json({ error: 'Lead not found' });
     }
 
-    if (!userCanAccessLead(req, db, id)) {
+    if (!await userCanAccessLead(req, db, id)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    res.json(hydrateLead(db, lead));
+    res.json(await hydrateLead(db, lead));
   } catch (err) {
     console.error('GET /leads/:id error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -157,7 +157,7 @@ router.post('/', requireAuth, async (req, res) => {
     const db = await getDb();
     const now = new Date().toISOString();
 
-    db.exec2(
+    await db.exec2(
       `INSERT INTO leads
        (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -184,7 +184,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     for (const userId of finalOwnerIds) {
-      db.exec2(
+      await db.exec2(
         'INSERT OR IGNORE INTO lead_owners (lead_id, user_id) VALUES (?, ?)',
         [leadId, userId]
       );
@@ -203,12 +203,12 @@ router.put('/:id', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    const existing = db.get2('SELECT * FROM leads WHERE id = ?', [id]);
+    const existing = await db.get2('SELECT * FROM leads WHERE id = ?', [id]);
     if (!existing) {
       return res.status(404).json({ error: 'Lead not found' });
     }
 
-    if (!userCanAccessLead(req, db, id)) {
+    if (!await userCanAccessLead(req, db, id)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -224,7 +224,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       notes: body.notes ?? existing.notes
     };
 
-    db.exec2(
+    await db.exec2(
       `UPDATE leads
        SET name = ?, email = ?, phone = ?, source = ?, temp = ?, status = ?, product = ?, notes = ?, updated_at = ?
        WHERE id = ?`,
@@ -244,9 +244,9 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     // Only Admin/Superadmin can reassign owners
     if (isAdminSession(req) && Array.isArray(body.ownerIds)) {
-      db.exec2('DELETE FROM lead_owners WHERE lead_id = ?', [id]);
+      await db.exec2('DELETE FROM lead_owners WHERE lead_id = ?', [id]);
       for (const userId of body.ownerIds) {
-        db.exec2(
+        await db.exec2(
           'INSERT OR IGNORE INTO lead_owners (lead_id, user_id) VALUES (?, ?)',
           [id, userId]
         );
@@ -266,7 +266,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    const existing = db.get2('SELECT id FROM leads WHERE id = ?', [id]);
+    const existing = await db.get2('SELECT id FROM leads WHERE id = ?', [id]);
     if (!existing) {
       return res.status(404).json({ error: 'Lead not found' });
     }
@@ -275,10 +275,10 @@ router.delete('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Only Admin/Superadmin can delete leads' });
     }
 
-    db.exec2('DELETE FROM lead_owners WHERE lead_id = ?', [id]);
-    db.exec2('DELETE FROM lead_actions WHERE lead_id = ?', [id]);
-    db.exec2('DELETE FROM lead_responses WHERE lead_id = ?', [id]);
-    db.exec2('DELETE FROM leads WHERE id = ?', [id]);
+    await db.exec2('DELETE FROM lead_owners WHERE lead_id = ?', [id]);
+    await db.exec2('DELETE FROM lead_actions WHERE lead_id = ?', [id]);
+    await db.exec2('DELETE FROM lead_responses WHERE lead_id = ?', [id]);
+    await db.exec2('DELETE FROM leads WHERE id = ?', [id]);
 
     res.json({ ok: true });
   } catch (err) {
@@ -298,7 +298,7 @@ router.post('/:id/owners/:userId', requireAuth, async (req, res) => {
     const userId = Number(req.params.userId);
     const db = await getDb();
 
-    db.exec2(
+    await db.exec2(
       'INSERT OR IGNORE INTO lead_owners (lead_id, user_id) VALUES (?, ?)',
       [id, userId]
     );
@@ -321,7 +321,7 @@ router.delete('/:id/owners/:userId', requireAuth, async (req, res) => {
     const userId = Number(req.params.userId);
     const db = await getDb();
 
-    db.exec2(
+    await db.exec2(
       'DELETE FROM lead_owners WHERE lead_id = ? AND user_id = ?',
       [id, userId]
     );
@@ -337,7 +337,8 @@ router.delete('/:id/owners/:userId', requireAuth, async (req, res) => {
 router.post('/:id/actions', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    if (!userCanAccessLead(req, db = await getDb(), id)) {
+    const db = await getDb();
+    if (!await userCanAccessLead(req, db, id)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -355,14 +356,14 @@ router.post('/:id/actions', requireAuth, async (req, res) => {
 
     const when = actionDate || new Date().toISOString();
 
-    db2.exec2(
+    await db2.exec2(
       `INSERT INTO lead_actions
        (lead_id, action_type, description, next_action, done_by, action_date, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [id, actionType, description.trim(), nextAction.trim(), req.session.userId, when, when]
     );
 
-    db2.exec2(
+    await db2.exec2(
       'UPDATE leads SET updated_at = ? WHERE id = ?',
       [new Date().toISOString(), id]
     );
@@ -380,7 +381,7 @@ router.post('/:id/responses', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const db = await getDb();
 
-    if (!userCanAccessLead(req, db, id)) {
+    if (!await userCanAccessLead(req, db, id)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -396,14 +397,14 @@ router.post('/:id/responses', requireAuth, async (req, res) => {
 
     const when = responseDate || new Date().toISOString();
 
-    db.exec2(
+    await db.exec2(
       `INSERT INTO lead_responses
        (lead_id, summary, counter_action, response_date, created_at)
        VALUES (?, ?, ?, ?, ?)`,
       [id, summary.trim(), counterAction.trim(), when, when]
     );
 
-    db.exec2(
+    await db.exec2(
       'UPDATE leads SET updated_at = ? WHERE id = ?',
       [new Date().toISOString(), id]
     );

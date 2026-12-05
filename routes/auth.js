@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { getDb } = require('../db/init');
+const { getDb } = require('../db');
 
 const router = express.Router();
 
@@ -27,8 +27,8 @@ router.post('/login', async (req, res) => {
 
     const db = await getDb();
 
-    const user = db.get2(
-      'SELECT * FROM users WHERE username = ? AND is_active = 1',
+    const user = await db.get2(
+      'SELECT * FROM users WHERE username = ? AND is_active = true',
       [username]
     );
 
@@ -36,13 +36,13 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const roles = db.all2(
+    const roles = (await db.all2(
       `SELECT r.name
        FROM roles r
        JOIN user_roles ur ON ur.role_id = r.id
        WHERE ur.user_id = ?`,
       [user.id]
-    ).map(r => r.name);
+    )).map(r => r.name);
 
     req.session.userId = user.id;
     req.session.roles = roles;
@@ -73,7 +73,7 @@ router.get('/me', requireAuth, async (req, res) => {
   try {
     const db = await getDb();
 
-    const user = db.get2(
+    const user = await db.get2(
       'SELECT * FROM users WHERE id = ?',
       [req.session.userId]
     );
@@ -82,13 +82,13 @@ router.get('/me', requireAuth, async (req, res) => {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    const roles = db.all2(
+    const roles = (await db.all2(
       `SELECT r.name
        FROM roles r
        JOIN user_roles ur ON ur.role_id = r.id
        WHERE ur.user_id = ?`,
       [user.id]
-    ).map(r => r.name);
+    )).map(r => r.name);
 
     res.json({
       id: user.id,

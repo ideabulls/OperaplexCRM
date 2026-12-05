@@ -1,8 +1,9 @@
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
+const PgSession = require('connect-pg-simple')(session);
+const { getPool } = require('./db');
 
-// Import routes
 const authRoutes = require('./routes/auth');
 const leadsRoutes = require('./routes/leads');
 const usersRoutes = require('./routes/users');
@@ -10,27 +11,37 @@ const dbRecordsRoutes = require('./routes/dbrecords');
 const dealsRoutes = require('./routes/deals');
 const todosRoutes = require('./routes/todos');
 
-// Import DB initializer
-const { initDb } = require('./db/init');
-
 const app = express();
-const PORT = 3001;
+const isProd = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
 
-// Middleware
-app.use(express.json());
+if (isProd && !process.env.SESSION_SECRET) {
+  throw new Error('SESSION_SECRET must be set in production');
+}
 
-// ✅ Session setup (fixed)
+app.set('trust proxy', 1); // Vercel terminates HTTPS in front of the app
+app.use(express.json({ limit: '5mb' })); // CSV imports post many records at once
+
+// Sessions live in Postgres (table "session"), so logins survive restarts and
+// work across Vercel's many short-lived instances.
 app.use(session({
-  secret: 'super-secret-key',
+  store: new PgSession({ pool: getPool(), tableName: 'session' }),
+  secret: process.env.SESSION_SECRET || 'local-dev-only-secret',
   resave: false,
-  saveUninitialized: false
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  },
 }));
 
-// Serve frontend
+// Locally Express serves the front end; on Vercel the public/ folder is
+// served directly and only /api/* reaches this app.
 app.use(express.static(path.join(__dirname, 'public')));
 
-// API routes — never cache API responses (prevents cross-user data leaking
-// from the browser/PWA HTTP cache when accounts are switched on one device)
+// Never cache API responses (prevents cross-user data leaking from the
+// browser/PWA cache when accounts are switched on one device).
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.set('Pragma', 'no-cache');
@@ -44,16 +55,13 @@ app.use('/api/dbrecords', dbRecordsRoutes);
 app.use('/api/deals', dealsRoutes);
 app.use('/api/todos', todosRoutes);
 
-// Default route
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start server
-initDb().then(() => {
-  app.listen(PORT, () => {
-    console.log(`✅ Server running on http://localhost:${PORT}`);
-  });
-}).catch(err => {
-  console.error('❌ Failed to start server:', err);
-});
+module.exports = app;
+
+if (require.main === module) {
+  const PORT = Number(process.env.PORT || 3001);
+  app.listen(PORT, () => console.log(`OperaplexCRM running on http://localhost:${PORT}`));
+}

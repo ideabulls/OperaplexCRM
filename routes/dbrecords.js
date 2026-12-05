@@ -1,6 +1,7 @@
 const express = require('express');
 const { getDb } = require('../db');
 const authRouter = require('./auth');
+const { socialValues } = require('../lib/social');
 
 const router = express.Router();
 const requireAuth = authRouter.requireAuth;
@@ -14,6 +15,9 @@ const SELECT_COLS = `
   d.contact_person,
   d.designation,
   d.notes,
+  d.linkedin_url,
+  d.x_url,
+  d.facebook_url,
   d.added_by,
   d.created_at,
   u.full_name AS added_by_name
@@ -55,8 +59,8 @@ router.post('/', requireAuth, async (req, res) => {
 
     const db = await getDb();
     await db.exec2(
-      `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by, linkedin_url, x_url, facebook_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name.trim(),
         email.trim(),
@@ -65,7 +69,8 @@ router.post('/', requireAuth, async (req, res) => {
         contactPerson.trim(),
         designation.trim(),
         notes.trim(),
-        req.session.userId
+        req.session.userId,
+        ...socialValues(req.body)
       ]
     );
 
@@ -92,8 +97,8 @@ router.post('/bulk', requireAuth, async (req, res) => {
       const name = (r.name || '').toString().trim();
       if (!name) { skipped++; continue; }
       await db.exec2(
-        `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by, linkedin_url, x_url, facebook_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           name,
           (r.email || '').toString().trim(),
@@ -102,7 +107,8 @@ router.post('/bulk', requireAuth, async (req, res) => {
           (r.contactPerson || '').toString().trim(),
           (r.designation || '').toString().trim(),
           (r.notes || '').toString().trim(),
-          req.session.userId
+          req.session.userId,
+          ...socialValues(r)
         ]
       );
       inserted++;
@@ -143,7 +149,8 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     await db.exec2(
       `UPDATE db_records
-       SET name = ?, email = ?, phone = ?, industry = ?, contact_person = ?, designation = ?, notes = ?
+       SET name = ?, email = ?, phone = ?, industry = ?, contact_person = ?, designation = ?, notes = ?,
+           linkedin_url = ?, x_url = ?, facebook_url = ?
        WHERE id = ?`,
       [
         next.name.toString().trim(),
@@ -153,6 +160,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         next.contact_person.toString().trim(),
         next.designation.toString().trim(),
         next.notes.toString().trim(),
+        ...socialValues(b, existing),
         id
       ]
     );
@@ -210,8 +218,8 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
 
     await db.exec2(
       `INSERT INTO leads
-       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, linkedin_url, x_url, facebook_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         row.name,
         row.email || '',
@@ -223,7 +231,10 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
         notes,
         req.session.userId,
         now,
-        now
+        now,
+        row.linkedin_url || '',
+        row.x_url || '',
+        row.facebook_url || ''
       ]
     );
 
@@ -234,6 +245,8 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
       [leadId, req.session.userId]
     );
 
+    // Keep the pool record (hidden) and remember which lead it became.
+    await db.exec2('UPDATE db_records SET converted_lead_id = ? WHERE id = ?', [leadId, id]);
     await db.exec2('DELETE FROM db_records WHERE id = ?', [id]);
 
     res.json({ ok: true, leadId });

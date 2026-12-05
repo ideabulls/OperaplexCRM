@@ -10,6 +10,7 @@ const usersRoutes = require('./routes/users');
 const dbRecordsRoutes = require('./routes/dbrecords');
 const dealsRoutes = require('./routes/deals');
 const todosRoutes = require('./routes/todos');
+const exportRoutes = require('./routes/export');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
@@ -84,6 +85,7 @@ app.use('/api/users', usersRoutes);
 app.use('/api/dbrecords', dbRecordsRoutes);
 app.use('/api/deals', dealsRoutes);
 app.use('/api/todos', todosRoutes);
+app.use('/api/export', exportRoutes);
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

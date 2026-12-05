@@ -1,6 +1,7 @@
 const express = require('express');
 const { getDb } = require('../db');
 const authModule = require('./auth');
+const { socialValues } = require('../lib/social');
 
 const router = express.Router();
 const requireAuth = authModule.requireAuth;
@@ -159,8 +160,8 @@ router.post('/', requireAuth, async (req, res) => {
 
     await db.exec2(
       `INSERT INTO leads
-       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, linkedin_url, x_url, facebook_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name.trim(),
         email.trim(),
@@ -172,7 +173,8 @@ router.post('/', requireAuth, async (req, res) => {
         notes.trim(),
         req.session.userId,
         now,
-        now
+        now,
+        ...socialValues(req.body)
       ]
     );
 
@@ -226,7 +228,8 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     await db.exec2(
       `UPDATE leads
-       SET name = ?, email = ?, phone = ?, source = ?, temp = ?, status = ?, product = ?, notes = ?, updated_at = ?
+       SET name = ?, email = ?, phone = ?, source = ?, temp = ?, status = ?, product = ?, notes = ?, updated_at = ?,
+           linkedin_url = ?, x_url = ?, facebook_url = ?
        WHERE id = ?`,
       [
         next.name,
@@ -238,6 +241,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         next.product,
         next.notes,
         new Date().toISOString(),
+        ...socialValues(body, existing),
         id
       ]
     );
@@ -275,9 +279,8 @@ router.delete('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Only Admin/Superadmin can delete leads' });
     }
 
-    await db.exec2('DELETE FROM lead_owners WHERE lead_id = ?', [id]);
-    await db.exec2('DELETE FROM lead_actions WHERE lead_id = ?', [id]);
-    await db.exec2('DELETE FROM lead_responses WHERE lead_id = ?', [id]);
+    // Hides the lead (see migration 0003). Its owners, actions and responses
+    // stay in place, so restoring the lead brings its whole history back.
     await db.exec2('DELETE FROM leads WHERE id = ?', [id]);
 
     res.json({ ok: true });

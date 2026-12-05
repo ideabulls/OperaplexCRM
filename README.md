@@ -9,7 +9,7 @@ npm start
 
 Then open http://localhost:3000
 
-Login: `superadmin` / `admin123` (other seeded users: john/john123, sarah/sarah123, etc.)
+Log in with your own account. Never publish real usernames or passwords here.
 
 > If `npm install` fails with a 403 from `registry.npmmirror.com`, delete `package-lock.json` and run `npm install` again — it resolves against the public npm registry.
 

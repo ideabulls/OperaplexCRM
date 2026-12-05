@@ -53,9 +53,11 @@ const PANELS = {
     return {
       name: 'database-pool',
       headers: ['ID', 'Name / Company', 'Contact Person', 'Designation', 'Email', 'Phone', 'Industry',
-        'LinkedIn', 'X', 'Facebook', 'Notes', 'Added By', 'Date Added'],
+        'LinkedIn', 'X', 'Facebook', 'Tags', 'Email Opt-out', 'Consent Source', 'Consent Date',
+        'Notes', 'Added By', 'Date Added'],
       rows: rows.map((r) => [r.id, r.name, r.contact_person, r.designation, r.email, r.phone, r.industry,
-        r.linkedin_url, r.x_url, r.facebook_url, r.notes, r.added_by_name, day(r.created_at)]),
+        r.linkedin_url, r.x_url, r.facebook_url, (r.tags || []).join('; '), r.email_opt_out ? 'Yes' : 'No',
+        r.consent_source, r.consent_date || '', r.notes, r.added_by_name, day(r.created_at)]),
     };
   },
 
@@ -79,11 +81,14 @@ const PANELS = {
     const owners = await ownersByLead(db, rows.map((r) => r.id));
     return {
       name: 'leads',
-      headers: ['ID', 'Name', 'Email', 'Phone', 'Source', 'Temperature', 'Status', 'Product / Services',
-        'LinkedIn', 'X', 'Facebook', 'Owners', 'Actions', 'Last Action', 'Notes', 'Created', 'Updated'],
-      rows: rows.map((r) => [r.id, r.name, r.email, r.phone, r.source, r.temp, r.status, r.product,
-        r.linkedin_url, r.x_url, r.facebook_url, (owners[r.id] || []).join('; '), r.action_count,
-        day(r.last_action), r.notes, day(r.created_at), day(r.updated_at)]),
+      headers: ['ID', 'Name', 'Contact Person', 'Designation', 'Industry', 'Email', 'Phone', 'Source',
+        'Temperature', 'Status', 'Product / Services', 'LinkedIn', 'X', 'Facebook', 'Tags', 'Email Opt-out',
+        'Consent Source', 'Consent Date', 'Owners', 'Actions', 'Last Action', 'Notes', 'Created', 'Updated'],
+      rows: rows.map((r) => [r.id, r.name, r.contact_person, r.designation, r.industry, r.email, r.phone,
+        r.source, r.temp, r.status, r.product, r.linkedin_url, r.x_url, r.facebook_url,
+        (r.tags || []).join('; '), r.email_opt_out ? 'Yes' : 'No', r.consent_source, r.consent_date || '',
+        (owners[r.id] || []).join('; '), r.action_count, day(r.last_action), r.notes,
+        day(r.created_at), day(r.updated_at)]),
     };
   },
 

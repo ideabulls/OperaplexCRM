@@ -2,6 +2,7 @@ const express = require('express');
 const { getDb } = require('../db');
 const authRouter = require('./auth');
 const { socialValues } = require('../lib/social');
+const { contactValues } = require('../lib/contact');
 
 const router = express.Router();
 const requireAuth = authRouter.requireAuth;
@@ -18,10 +19,28 @@ const SELECT_COLS = `
   d.linkedin_url,
   d.x_url,
   d.facebook_url,
+  d.tags,
+  d.email_opt_out,
+  d.consent_source,
+  d.consent_date,
   d.added_by,
   d.created_at,
   u.full_name AS added_by_name
 `;
+
+const INSERT_SQL = `INSERT INTO db_records
+  (name, email, phone, industry, contact_person, designation, notes, added_by,
+   linkedin_url, x_url, facebook_url, tags, email_opt_out, consent_source, consent_date)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+const str = (v) => (v == null ? '' : String(v)).trim();
+
+function insertValues(r, userId) {
+  return [
+    str(r.name), str(r.email), str(r.phone), str(r.industry), str(r.contactPerson),
+    str(r.designation), str(r.notes), userId, ...socialValues(r), ...contactValues(r),
+  ];
+}
 
 // GET /api/dbrecords
 router.get('/', requireAuth, async (req, res) => {
@@ -43,37 +62,11 @@ router.get('/', requireAuth, async (req, res) => {
 // POST /api/dbrecords  — create a single record
 router.post('/', requireAuth, async (req, res) => {
   try {
-    const {
-      name,
-      email = '',
-      phone = '',
-      industry = '',
-      contactPerson = '',
-      designation = '',
-      notes = ''
-    } = req.body;
-
-    if (!name || !name.trim()) {
+    if (!str(req.body.name)) {
       return res.status(400).json({ error: 'Name is required' });
     }
-
     const db = await getDb();
-    await db.exec2(
-      `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by, linkedin_url, x_url, facebook_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        name.trim(),
-        email.trim(),
-        phone.trim(),
-        industry.trim(),
-        contactPerson.trim(),
-        designation.trim(),
-        notes.trim(),
-        req.session.userId,
-        ...socialValues(req.body)
-      ]
-    );
-
+    await db.exec2(INSERT_SQL, insertValues(req.body, req.session.userId));
     res.json({ ok: true, id: db.insertId() });
   } catch (err) {
     console.error('POST /dbrecords error:', err);
@@ -82,6 +75,9 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // POST /api/dbrecords/bulk  — CSV import: { records: [ {...}, ... ] }
+// A row is skipped as a duplicate when its email is already in the pool or in
+// leads, or, for a row with no email, when the pool already has that name.
+// Repeats inside the same file count as duplicates too.
 router.post('/bulk', requireAuth, async (req, res) => {
   try {
     const records = Array.isArray(req.body.records) ? req.body.records : [];
@@ -90,31 +86,31 @@ router.post('/bulk', requireAuth, async (req, res) => {
     }
 
     const db = await getDb();
+    const emails = new Set((await db.all2(
+      `SELECT lower(email) AS e FROM db_records WHERE email <> ''
+       UNION SELECT lower(email) FROM leads WHERE email <> ''`
+    )).map((r) => r.e));
+    const names = new Set((await db.all2(
+      `SELECT lower(name) AS n FROM db_records`
+    )).map((r) => r.n));
+
     let inserted = 0;
     let skipped = 0;
+    const duplicates = [];
 
     for (const r of records) {
-      const name = (r.name || '').toString().trim();
+      const name = str(r.name);
       if (!name) { skipped++; continue; }
-      await db.exec2(
-        `INSERT INTO db_records (name, email, phone, industry, contact_person, designation, notes, added_by, linkedin_url, x_url, facebook_url)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          name,
-          (r.email || '').toString().trim(),
-          (r.phone || '').toString().trim(),
-          (r.industry || '').toString().trim(),
-          (r.contactPerson || '').toString().trim(),
-          (r.designation || '').toString().trim(),
-          (r.notes || '').toString().trim(),
-          req.session.userId,
-          ...socialValues(r)
-        ]
-      );
+      const email = str(r.email).toLowerCase();
+      const dup = email ? emails.has(email) : names.has(name.toLowerCase());
+      if (dup) { duplicates.push(name); continue; }
+      await db.exec2(INSERT_SQL, insertValues(r, req.session.userId));
+      if (email) emails.add(email);
+      names.add(name.toLowerCase());
       inserted++;
     }
 
-    res.json({ ok: true, inserted, skipped });
+    res.json({ ok: true, inserted, skipped, duplicates: duplicates.length, duplicateNames: duplicates.slice(0, 10) });
   } catch (err) {
     console.error('POST /dbrecords/bulk error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -133,34 +129,28 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     const b = req.body;
-    const next = {
-      name:           (b.name          ?? existing.name),
-      email:          (b.email         ?? existing.email),
-      phone:          (b.phone         ?? existing.phone),
-      industry:       (b.industry      ?? existing.industry),
-      contact_person: (b.contactPerson ?? existing.contact_person),
-      designation:    (b.designation   ?? existing.designation),
-      notes:          (b.notes         ?? existing.notes)
-    };
-
-    if (!next.name || !next.name.toString().trim()) {
+    const pick = (k, col) => str(b[k] ?? existing[col]);
+    const name = pick('name', 'name');
+    if (!name) {
       return res.status(400).json({ error: 'Name is required' });
     }
 
     await db.exec2(
       `UPDATE db_records
        SET name = ?, email = ?, phone = ?, industry = ?, contact_person = ?, designation = ?, notes = ?,
-           linkedin_url = ?, x_url = ?, facebook_url = ?
+           linkedin_url = ?, x_url = ?, facebook_url = ?,
+           tags = ?, email_opt_out = ?, consent_source = ?, consent_date = ?
        WHERE id = ?`,
       [
-        next.name.toString().trim(),
-        next.email.toString().trim(),
-        next.phone.toString().trim(),
-        next.industry.toString().trim(),
-        next.contact_person.toString().trim(),
-        next.designation.toString().trim(),
-        next.notes.toString().trim(),
+        name,
+        pick('email', 'email'),
+        pick('phone', 'phone'),
+        pick('industry', 'industry'),
+        pick('contactPerson', 'contact_person'),
+        pick('designation', 'designation'),
+        pick('notes', 'notes'),
         ...socialValues(b, existing),
+        ...contactValues(b, existing),
         id
       ]
     );
@@ -172,7 +162,7 @@ router.put('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/dbrecords/:id
+// DELETE /api/dbrecords/:id  (hides the record; see migration 0003)
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -202,24 +192,19 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Record not found' });
     }
 
-    const product = (req.body.product || '').toString().trim();
+    const product = str(req.body.product);
     const temp    = req.body.temp   || 'Cold';
     const status  = req.body.status || 'Contacted';
-
-    // Preserve contact + industry info inside the lead notes
-    const notes = [
-      row.notes ? `Notes: ${row.notes}` : '',
-      row.industry ? `Industry: ${row.industry}` : '',
-      row.contact_person ? `Contact: ${row.contact_person}` : '',
-      row.designation ? `Designation: ${row.designation}` : ''
-    ].filter(Boolean).join(' | ');
-
     const now = new Date().toISOString();
 
+    // Contact person, designation, industry, tags and consent move to their
+    // own lead fields (they used to be written into the notes).
     await db.exec2(
       `INSERT INTO leads
-       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, linkedin_url, x_url, facebook_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at,
+        linkedin_url, x_url, facebook_url, contact_person, designation, industry,
+        tags, email_opt_out, consent_source, consent_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         row.name,
         row.email || '',
@@ -228,13 +213,20 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
         temp,
         status,
         product,
-        notes,
+        row.notes || '',
         req.session.userId,
         now,
         now,
         row.linkedin_url || '',
         row.x_url || '',
-        row.facebook_url || ''
+        row.facebook_url || '',
+        row.contact_person || '',
+        row.designation || '',
+        row.industry || '',
+        row.tags || [],
+        !!row.email_opt_out,
+        row.consent_source || '',
+        row.consent_date || null
       ]
     );
 

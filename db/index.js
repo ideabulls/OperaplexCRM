@@ -21,11 +21,52 @@ types.setTypeParser(1184, (v) => new Date(v).toISOString());   // timestamptz
 types.setTypeParser(16, (v) => (v === 't' ? 1 : 0));           // boolean -> 1/0
 
 let pool = null;
+
+// Reads DATABASE_URL by hand rather than with new URL(), so a password with
+// symbols (@ # / ? % [ ]) still works, and stray quotes, spaces, brackets or a
+// pasted "DATABASE_URL=" prefix are ignored. Returns pg connection fields.
+function parseDatabaseUrl(raw) {
+  let s = String(raw || '').trim();
+  s = s.replace(/^DATABASE_URL\s*=\s*/i, '').trim();
+  s = s.replace(/^["']+|["']+$/g, '').trim();
+  const m = s.match(/^(postgres(?:ql)?):\/\/(.*)$/i);
+  if (!m) return { error: 'does not start with postgresql://' };
+  const rest = m[2];
+  const at = rest.lastIndexOf('@');
+  if (at < 0) return { error: 'has no @ before the host' };
+  const cred = rest.slice(0, at);
+  const hostPart = rest.slice(at + 1);
+  const colon = cred.indexOf(':');
+  if (colon < 0) return { error: 'has no password (missing : after the user name)' };
+  const user = cred.slice(0, colon);
+  let password = cred.slice(colon + 1);
+  if (/^\[.*\]$/.test(password)) password = password.slice(1, -1);
+  try { password = decodeURIComponent(password); } catch (_) { /* keep as typed */ }
+  const hm = hostPart.match(/^([^:/?\s]+)(?::(\d+))?(?:\/([^?\s]*))?/);
+  if (!hm) return { error: 'host part is not readable' };
+  return { user, password, host: hm[1], port: Number(hm[2] || 5432), database: hm[3] || 'postgres' };
+}
+
+// Safe summary of DATABASE_URL for /api/health: no password, no user name.
+function describeDatabaseUrl() {
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return { set: false };
+  const p = parseDatabaseUrl(raw);
+  if (p.error) return { set: true, readable: false, problem: p.error, length: String(raw).length };
+  return {
+    set: true, readable: true, host: p.host, port: p.port, database: p.database,
+    userLooksRight: /^postgres\.[a-z0-9]+$/.test(p.user), passwordLength: p.password.length,
+    passwordStillPlaceholder: /YOUR-PASSWORD/i.test(p.password),
+  };
+}
+
 function getPool() {
   if (pool) return pool;
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+  const p = parseDatabaseUrl(process.env.DATABASE_URL);
+  if (p.error) throw new Error('DATABASE_URL ' + p.error);
   pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
+    user: p.user, password: p.password, host: p.host, port: p.port, database: p.database,
     // One connection per serverless instance; Supabase's pooler fans out.
     max: Number(process.env.PG_POOL_MAX || 1),
     ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: false },
@@ -85,4 +126,4 @@ async function getDb() {
   return makeHandle();
 }
 
-module.exports = { getDb, getPool, translate };
+module.exports = { getDb, getPool, translate, parseDatabaseUrl, describeDatabaseUrl };

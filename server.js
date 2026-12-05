@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
-const { getPool } = require('./db');
+const { getPool, describeDatabaseUrl } = require('./db');
 
 const authRoutes = require('./routes/auth');
 const leadsRoutes = require('./routes/leads');
@@ -52,7 +52,7 @@ app.use('/api', (req, res, next) => {
 // Shows no secrets, only yes/no and an error code, so it is safe to share.
 app.get('/api/health', async (req, res) => {
   const out = {
-    databaseUrlSet: !!process.env.DATABASE_URL,
+    databaseUrl: describeDatabaseUrl(),
     sessionSecretSet: !!process.env.SESSION_SECRET,
     database: 'unknown',
   };

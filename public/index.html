@@ -246,6 +246,9 @@ input, select, textarea { font-family: inherit; }
 .selbar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
 .selbar.show { display: flex; }
 .social-links { display: inline-flex; gap: 4px; }
+.tag-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tag-chip { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; font-weight: 600; background: #7c5cff22; color: #a996ff; border: 1px solid #7c5cff44; }
+.optout-badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; font-weight: 600; background: #ff5c7c1f; color: #ff8aa0; border: 1px solid #ff5c7c44; }
 .social-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 5px; font-size: 10px; font-weight: 700; text-decoration: none; color: #fff; }
 .social-links a.li { background: #0a66c2; } .social-links a.x { background: #222; border: 1px solid #555; } .social-links a.fb { background: #1877f2; }
 .data-table tr:last-child td { border-bottom: none; }
@@ -524,6 +527,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <option value="">All Temps</option><option>Cold</option><option>Warm</option><option>Hot</option>
         </select>
         <select class="filter-select" id="f-owner" onchange="renderLeads()"><option value="">All Owners</option></select>
+        <select class="filter-select" id="f-tag" onchange="renderLeads()"><option value="">All Tags</option></select>
+        <select class="filter-select" id="f-email" onchange="renderLeads()">
+          <option value="">Any email status</option><option value="ok">Can be emailed</option><option value="optout">Opted out</option><option value="none">No email address</option>
+        </select>
         <div class="view-tabs" style="margin-left:auto">
           <div class="view-tab active" id="vt-table"  onclick="setView('table')">⊞ Table</div>
           <div class="view-tab"        id="vt-kanban" onclick="setView('kanban')">⣿ Kanban</div>
@@ -552,6 +559,14 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none" onchange="handleCsvFile(event)">
           <button class="btn btn-primary" onclick="openDbModal()">＋ Add Record</button>
         </div>
+      </div>
+      <div class="filters-bar">
+        <input class="filter-select" id="fdb-search" placeholder="Search name, contact, email…" oninput="renderDbTable()" style="min-width:220px;cursor:text">
+        <select class="filter-select" id="fdb-tag" onchange="renderDbTable()"><option value="">All Tags</option></select>
+        <select class="filter-select" id="fdb-email" onchange="renderDbTable()">
+          <option value="">Any email status</option><option value="ok">Can be emailed</option><option value="optout">Opted out</option><option value="none">No email address</option>
+        </select>
+        <span id="fdb-count" style="margin-left:auto;font-size:12px;color:var(--text3)"></span>
       </div>
       <div class="selbar" id="selbar-database"></div>
       <div class="card">
@@ -738,9 +753,16 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <select class="form-control" id="lf-status"><option>Contacted</option><option>Qualified</option><option>Disqualified</option><option>Progressing</option><option>Converted</option><option>Lost</option><option>Quoted</option></select>
         </div>
         <div class="form-group full"><label class="form-label">Product / Services</label><input class="form-control" id="lf-product" list="product-list" placeholder="e.g. CRM Software"></div>
+        <div class="form-group"><label class="form-label">Contact Person</label><input class="form-control" id="lf-contact" placeholder="e.g. John Smith"></div>
+        <div class="form-group"><label class="form-label">Designation</label><input class="form-control" id="lf-designation" placeholder="e.g. Procurement Head"></div>
+        <div class="form-group full"><label class="form-label">Industry</label><input class="form-control" id="lf-industry" placeholder="e.g. Manufacturing"></div>
         <div class="form-group"><label class="form-label">LinkedIn</label><input class="form-control" id="lf-linkedin" placeholder="linkedin.com/in/…"></div>
         <div class="form-group"><label class="form-label">X</label><input class="form-control" id="lf-x" placeholder="x.com/…"></div>
         <div class="form-group full"><label class="form-label">Facebook</label><input class="form-control" id="lf-facebook" placeholder="facebook.com/…"></div>
+        <div class="form-group full"><label class="form-label">Tags <span style="color:var(--text3);font-weight:400;text-transform:none">(separate with commas)</span></label><input class="form-control" id="lf-tags" list="tag-list" placeholder="e.g. Conference 2026, Oil and Gas"></div>
+        <div class="form-group"><label class="form-label">Consent Source</label><input class="form-control" id="lf-consent-src" placeholder="e.g. Africa Tech Summit, Lagos"></div>
+        <div class="form-group"><label class="form-label">Consent Date</label><input type="date" class="form-control" id="lf-consent-date"></div>
+        <div class="form-group full"><label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="lf-optout" style="width:16px;height:16px"> Opted out of email (never include in campaigns)</label></div>
         <div class="form-group full">
           <label class="form-label">Stakeholders</label>
           <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -808,6 +830,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         <div class="form-group"><label class="form-label">LinkedIn</label><input class="form-control" id="db-linkedin" placeholder="linkedin.com/in/…"></div>
         <div class="form-group"><label class="form-label">X</label><input class="form-control" id="db-x" placeholder="x.com/…"></div>
         <div class="form-group full"><label class="form-label">Facebook</label><input class="form-control" id="db-facebook" placeholder="facebook.com/…"></div>
+        <div class="form-group full"><label class="form-label">Tags <span style="color:var(--text3);font-weight:400;text-transform:none">(separate with commas)</span></label><input class="form-control" id="db-tags" list="tag-list" placeholder="e.g. Conference 2026, Oil and Gas"></div>
+        <div class="form-group"><label class="form-label">Consent Source</label><input class="form-control" id="db-consent-src" placeholder="e.g. Africa Tech Summit, Lagos"></div>
+        <div class="form-group"><label class="form-label">Consent Date</label><input type="date" class="form-control" id="db-consent-date"></div>
+        <div class="form-group full"><label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="db-optout" style="width:16px;height:16px"> Opted out of email (never include in campaigns)</label></div>
         <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-control" id="db-notes" rows="2"></textarea></div>
       </div>
     </div>
@@ -851,6 +877,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 </div>
 
 <!-- Shared product/services suggestions -->
+<datalist id="tag-list"></datalist>
 <datalist id="product-list"></datalist>
 
 <!-- Deal Modal -->
@@ -1421,12 +1448,16 @@ function renderLeads() {
   const tp = $('f-temp').value;
   const ow = $('f-owner').value;
   const sr = $('global-search').value.toLowerCase();
+  fillTagFilter('f-tag', leadsCache);
+  const tg = $('f-tag').value, em = $('f-email').value;
 
   const fl = leadsCache.filter(l => {
     if (st && l.status !== st) return false;
     if (tp && l.temp   !== tp) return false;
     if (ow && !(l.owners||[]).some(o => String(o.id) === ow)) return false;
     if (sr && !l.name.toLowerCase().includes(sr) && !(l.email||'').toLowerCase().includes(sr)) return false;
+    if (tg && !(l.tags||[]).includes(tg)) return false;
+    if (!emailFilterOk(l, em)) return false;
     return true;
   });
 
@@ -1448,6 +1479,7 @@ function renderLeads() {
               <div style="font-weight:600">${esc(l.name)}</div>
               <div style="font-size:11px;color:var(--text3)">${esc(l.email||'')}</div>
               ${socialLinks(l) ? `<div style="margin-top:4px">${socialLinks(l)}</div>` : ''}
+              ${contactBadges(l)}
             </td>
             <td>${statusBadge(l.status)}</td>
             <td>${tempBadge(l.temp)}</td>
@@ -1555,6 +1587,10 @@ async function openDetail(id) {
               <div><div class="form-label">Email</div><div style="margin-top:4px">${esc(lead.email||'—')}</div></div>
               <div><div class="form-label">Phone</div><div style="margin-top:4px">${esc(lead.phone||'—')}</div></div>
               ${socialLinks(lead) ? `<div style="grid-column:1/-1"><div class="form-label">Social</div><div style="margin-top:6px">${socialLinks(lead)}</div></div>` : ''}
+              ${lead.contact_person || lead.designation ? `<div><div class="form-label">Contact Person</div><div style="margin-top:4px">${esc(lead.contact_person||'—')}${lead.designation ? ` <span style="color:var(--text3);font-size:12px">· ${esc(lead.designation)}</span>` : ''}</div></div>` : ''}
+              ${lead.industry ? `<div><div class="form-label">Industry</div><div style="margin-top:4px">${esc(lead.industry)}</div></div>` : ''}
+              ${(lead.tags||[]).length || lead.email_opt_out ? `<div style="grid-column:1/-1"><div class="form-label">Tags</div>${contactBadges(lead)}</div>` : ''}
+              ${lead.consent_source || lead.consent_date ? `<div style="grid-column:1/-1"><div class="form-label">Email Consent</div><div style="margin-top:4px;font-size:13px;color:var(--text2)">${esc(lead.consent_source||'')}${lead.consent_date ? ' · ' + esc(lead.consent_date) : ''}</div></div>` : ''}
               <div><div class="form-label">Source</div><div style="margin-top:4px">${esc(lead.source||'—')}</div></div>
               <div><div class="form-label">Product / Services</div><div style="margin-top:4px">${esc(lead.product||'—')}</div></div>
               <div><div class="form-label">Created</div><div style="margin-top:4px;font-size:12px;color:var(--text2)">${fdt(lead.created_at)}</div></div>
@@ -1799,6 +1835,10 @@ function openLeadModal(lead=null) {
   $('lf-linkedin').value = lead?.linkedin_url || '';
   $('lf-x').value        = lead?.x_url        || '';
   $('lf-facebook').value = lead?.facebook_url || '';
+  $('lf-contact').value     = lead?.contact_person || '';
+  $('lf-designation').value = lead?.designation    || '';
+  $('lf-industry').value    = lead?.industry       || '';
+  fillContactFields('lf', lead);
   $('lf-stk-sel').innerHTML = ALL_USERS
     .map(u => `<option value="${u.id}">${esc(u.fullName)} · ${(u.roles||[]).map(r=>esc(r.name)).join(', ')}</option>`)
     .join('');
@@ -1832,9 +1872,12 @@ async function saveLead() {
     source:$('lf-source').value, temp:$('lf-temp').value, status:$('lf-status').value,
     product:$('lf-product').value.trim(),
     notes:$('lf-notes').value.trim(), ownerIds:editStk.map(s=>s.id),
-    linkedinUrl:$('lf-linkedin').value.trim(), xUrl:$('lf-x').value.trim(), facebookUrl:$('lf-facebook').value.trim()
+    linkedinUrl:$('lf-linkedin').value.trim(), xUrl:$('lf-x').value.trim(), facebookUrl:$('lf-facebook').value.trim(),
+    contactPerson:$('lf-contact').value.trim(), designation:$('lf-designation').value.trim(), industry:$('lf-industry').value.trim(),
+    ...readContactFields('lf')
   };
   const id = $('lf-id').value;
+  if (!id && !(await confirmNotDuplicate(body))) return;
   try {
     if (id) await api('PUT',  `/leads/${id}`, body);
     else    await api('POST', '/leads',        body);
@@ -1872,6 +1915,7 @@ function openDbModal(rec=null) {
   $('db-linkedin').value    = rec?.linkedin_url   || '';
   $('db-x').value           = rec?.x_url          || '';
   $('db-facebook').value    = rec?.facebook_url   || '';
+  fillContactFields('db', rec);
   openModal('mo-db');
 }
 
@@ -1888,9 +1932,11 @@ async function saveDbRec() {
     notes:         $('db-notes').value.trim(),
     linkedinUrl:   $('db-linkedin').value.trim(),
     xUrl:          $('db-x').value.trim(),
-    facebookUrl:   $('db-facebook').value.trim()
+    facebookUrl:   $('db-facebook').value.trim(),
+    ...readContactFields('db')
   };
   const id = $('db-id').value;
+  if (!id && !(await confirmNotDuplicate(body))) return;
   try {
     if (id) await api('PUT',  `/dbrecords/${id}`, body);
     else    await api('POST', '/dbrecords',        body);
@@ -1907,13 +1953,27 @@ function renderDbTable() {
     SHOWN.database = []; renderSelBar('database');
     return;
   }
-  SHOWN.database = dbCache.map(r => r.id);
-  $('db-body').innerHTML = dbCache.map(r => `
+  fillTagFilter('fdb-tag', dbCache);
+  const q = $('fdb-search').value.trim().toLowerCase(), tg = $('fdb-tag').value, em = $('fdb-email').value;
+  const list = dbCache.filter(r => {
+    if (q && ![r.name, r.contact_person, r.email, r.industry, r.designation].some(v => (v||'').toLowerCase().includes(q))) return false;
+    if (tg && !(r.tags||[]).includes(tg)) return false;
+    return emailFilterOk(r, em);
+  });
+  $('fdb-count').textContent = list.length === dbCache.length ? `${dbCache.length} records` : `${list.length} of ${dbCache.length} records`;
+  SHOWN.database = list.map(r => r.id);
+  if (!list.length) {
+    $('db-body').innerHTML = `<tr><td colspan="11"><div style="padding:24px">${emptyHTML('🔎','No records match your filters')}</div></td></tr>`;
+    renderSelBar('database');
+    return;
+  }
+  $('db-body').innerHTML = list.map(r => `
     <tr onclick="editDbRec(${r.id})" title="Click to edit">
       ${selCell('database', r.id)}
       <td>
         <div style="font-weight:600">${esc(r.name)}</div>
         <div style="font-size:11px;color:var(--text3)">${esc(r.industry||'')}</div>
+        ${contactBadges(r)}
       </td>
       <td style="font-size:13px">${esc(r.contact_person||'—')}</td>
       <td style="font-size:12px;color:var(--text2)">${esc(r.designation||'—')}</td>
@@ -1974,6 +2034,66 @@ async function deleteRec(id) {
   await api('DELETE', `/dbrecords/${id}`);
   toast('Record deleted','🗑️');
   await loadDb(); renderDbTable();
+}
+
+/* ─────────────── TAGS, OPT-OUT, CONSENT, DUPLICATES ─────────────── */
+function contactBadges(r) {
+  const tags = (r.tags||[]).map(t => `<span class="tag-chip">${esc(t)}</span>`).join('');
+  const opt = r.email_opt_out ? '<span class="optout-badge" title="Opted out of email">🚫 Opted out</span>' : '';
+  return tags || opt ? `<div class="tag-chips" style="margin-top:4px">${tags}${opt}</div>` : '';
+}
+
+function emailFilterOk(r, mode) {
+  if (mode === 'ok')     return !!r.email && !r.email_opt_out;
+  if (mode === 'optout') return !!r.email_opt_out;
+  if (mode === 'none')   return !r.email;
+  return true;
+}
+
+function allTags() {
+  const seen = new Map();
+  [...dbCache, ...leadsCache].forEach(r => (r.tags||[]).forEach(t => { if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t); }));
+  return [...seen.values()].sort((a,b) => a.localeCompare(b));
+}
+
+function fillTagFilter(id, list) {
+  const sel = $(id), cur = sel.value;
+  const tags = [...new Set(list.flatMap(r => r.tags||[]))].sort((a,b) => a.localeCompare(b));
+  sel.innerHTML = '<option value="">All Tags</option>' + tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  sel.value = tags.includes(cur) ? cur : '';
+}
+
+function fillContactFields(pre, r) {
+  $(pre+'-tags').value         = (r?.tags||[]).join(', ');
+  $(pre+'-consent-src').value  = r?.consent_source || '';
+  $(pre+'-consent-date').value = r?.consent_date   || '';
+  $(pre+'-optout').checked     = !!r?.email_opt_out;
+  $('tag-list').innerHTML = allTags().map(t => `<option value="${esc(t)}">`).join('');
+}
+
+function readContactFields(pre) {
+  return {
+    tags: $(pre+'-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+    consentSource: $(pre+'-consent-src').value.trim(),
+    consentDate:   $(pre+'-consent-date').value,
+    emailOptOut:   $(pre+'-optout').checked
+  };
+}
+
+// Before adding a new record or lead: warn if the same email (or, without an
+// email, the same name) is already in the pool or in leads.
+async function confirmNotDuplicate(body) {
+  const email = (body.email||'').toLowerCase(), name = (body.name||'').toLowerCase();
+  const same = r => email ? (r.email||'').toLowerCase() === email : (r.name||'').toLowerCase() === name;
+  const hits = [
+    ...dbCache.filter(same).map(r => `${r.name} (Database Pool)`),
+    ...leadsCache.filter(same).map(l => `${l.name} (Leads)`)
+  ];
+  if (!hits.length) return true;
+  return await confirm2(
+    `${email ? 'This email' : 'This name'} is already in the CRM: ${hits.slice(0,3).join(', ')}${hits.length>3?'…':''}. Add it anyway?`,
+    'Possible duplicate','⚠️','Add anyway','btn-primary'
+  );
 }
 
 /* ─────────────── SELECTION + EXPORT ─────────────── */
@@ -2104,6 +2224,10 @@ function mapHeader(h) {
   if (['linkedin','linkedinurl','linkedinprofile','linkedinpage'].includes(k)) return 'linkedinUrl';
   if (['x','xurl','twitter','twitterurl','xpage','xprofile','twitterprofile'].includes(k)) return 'xUrl';
   if (['facebook','facebookurl','facebookpage','facebookprofile','fb'].includes(k)) return 'facebookUrl';
+  if (['tags','tag','labels','label'].includes(k)) return 'tags';
+  if (['emailoptout','optout','unsubscribed','donotemail'].includes(k)) return 'emailOptOut';
+  if (['consentsource','source','consent','collectedat','event'].includes(k)) return 'consentSource';
+  if (['consentdate','dateofconsent','collectedon'].includes(k)) return 'consentDate';
   return null;
 }
 
@@ -2137,7 +2261,7 @@ async function handleCsvFile(ev) {
     if (!ok) return;
 
     const res = await api('POST', '/dbrecords/bulk', { records });
-    toast(`Imported ${res.inserted} record${res.inserted!==1?'s':''}${res.skipped?` (${res.skipped} skipped)`:''} ✓`,'📤');
+    toast(`Imported ${res.inserted} record${res.inserted!==1?'s':''}${res.duplicates?` · ${res.duplicates} duplicate${res.duplicates!==1?'s':''} skipped`:''}${res.skipped?` · ${res.skipped} without a name skipped`:''} ✓`,'📤');
     await loadDb();
     renderDbTable();
   } catch (e) {
@@ -2146,8 +2270,8 @@ async function handleCsvFile(ev) {
 }
 
 function downloadDbTemplate() {
-  const headers = ['Name','Contact Person','Designation','Email','Phone','Industry','Notes','LinkedIn','X','Facebook'];
-  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','Manufacturing','Met at trade show','linkedin.com/in/janedoe','x.com/janedoe','facebook.com/janedoe'];
+  const headers = ['Name','Contact Person','Designation','Email','Phone','Industry','Notes','LinkedIn','X','Facebook','Tags','Consent Source','Consent Date','Email Opt-out'];
+  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','Manufacturing','Met at trade show','linkedin.com/in/janedoe','x.com/janedoe','facebook.com/janedoe','Conference 2026; Manufacturing','Africa Tech Summit, Lagos','2026-11-20','No'];
   const csv = headers.join(',') + '\n' + sample.map(v => `"${v}"`).join(',') + '\n';
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);

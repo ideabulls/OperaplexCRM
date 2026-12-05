@@ -2,6 +2,9 @@ const express = require('express');
 const { getDb } = require('../db');
 const authModule = require('./auth');
 const { socialValues } = require('../lib/social');
+const { contactValues } = require('../lib/contact');
+
+const str = (v) => (v == null ? '' : String(v)).trim();
 
 const router = express.Router();
 const requireAuth = authModule.requireAuth;
@@ -160,8 +163,9 @@ router.post('/', requireAuth, async (req, res) => {
 
     await db.exec2(
       `INSERT INTO leads
-       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, linkedin_url, x_url, facebook_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, linkedin_url, x_url, facebook_url,
+        contact_person, designation, industry, tags, email_opt_out, consent_source, consent_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name.trim(),
         email.trim(),
@@ -174,7 +178,11 @@ router.post('/', requireAuth, async (req, res) => {
         req.session.userId,
         now,
         now,
-        ...socialValues(req.body)
+        ...socialValues(req.body),
+        str(req.body.contactPerson),
+        str(req.body.designation),
+        str(req.body.industry),
+        ...contactValues(req.body)
       ]
     );
 
@@ -229,7 +237,9 @@ router.put('/:id', requireAuth, async (req, res) => {
     await db.exec2(
       `UPDATE leads
        SET name = ?, email = ?, phone = ?, source = ?, temp = ?, status = ?, product = ?, notes = ?, updated_at = ?,
-           linkedin_url = ?, x_url = ?, facebook_url = ?
+           linkedin_url = ?, x_url = ?, facebook_url = ?,
+           contact_person = ?, designation = ?, industry = ?,
+           tags = ?, email_opt_out = ?, consent_source = ?, consent_date = ?
        WHERE id = ?`,
       [
         next.name,
@@ -242,6 +252,10 @@ router.put('/:id', requireAuth, async (req, res) => {
         next.notes,
         new Date().toISOString(),
         ...socialValues(body, existing),
+        str(body.contactPerson ?? existing.contact_person),
+        str(body.designation ?? existing.designation),
+        str(body.industry ?? existing.industry),
+        ...contactValues(body, existing),
         id
       ]
     );

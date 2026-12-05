@@ -106,6 +106,30 @@ router.get('/me', requireAuth, async (req, res) => {
   }
 });
 
+// POST /api/auth/change-password  { currentPassword, newPassword }
+// Any signed-in user can change their own password.
+router.post('/change-password', requireAuth, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current and new password are required' });
+    }
+    if (String(newPassword).length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters' });
+    }
+    const db = await getDb();
+    const user = await db.get2('SELECT id, password FROM users WHERE id = ?', [req.session.userId]);
+    if (!user || !bcrypt.compareSync(String(currentPassword), user.password)) {
+      return res.status(400).json({ error: 'Current password is wrong' });
+    }
+    await db.exec2('UPDATE users SET password = ? WHERE id = ?', [bcrypt.hashSync(String(newPassword), 10), user.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Change password error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 module.exports = router;
 module.exports.requireAuth = requireAuth;
 module.exports.hasAdminAccess = hasAdminAccess;

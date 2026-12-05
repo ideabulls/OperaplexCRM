@@ -1,5 +1,5 @@
 /* NexusCRM service worker — app-shell caching + offline fallback */
-const CACHE = 'nexuscrm-v2';
+const CACHE = 'nexuscrm-v3';
 
 // App shell assets to precache (kept small + resilient)
 const SHELL = [

@@ -441,6 +441,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <div class="sidebar-user-name" id="sb-name">—</div>
           <div class="sidebar-user-role" id="sb-role">—</div>
         </div>
+        <button class="btn btn-secondary btn-xs" onclick="openChangePw()" title="Change my password" style="flex-shrink:0">🔑</button>
         <button class="btn btn-secondary btn-xs" onclick="doLogout()" title="Logout" style="flex-shrink:0">⎋</button>
       </div>
     </div>
@@ -902,6 +903,24 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 </div>
 
 <!-- User Modal -->
+<div class="modal-overlay" id="mo-pw">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Change My Password</div>
+      <div class="modal-close" onclick="closeModal('mo-pw')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px"><label class="form-label">Current Password *</label><input type="password" class="form-control" id="cp-current" autocomplete="current-password"></div>
+      <div class="form-group" style="margin-bottom:14px"><label class="form-label">New Password * <span style="color:var(--text3);font-weight:400;text-transform:none;font-size:10px">(at least 8 characters)</span></label><input type="password" class="form-control" id="cp-new" autocomplete="new-password"></div>
+      <div class="form-group"><label class="form-label">Repeat New Password *</label><input type="password" class="form-control" id="cp-new2" autocomplete="new-password"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mo-pw')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveChangePw()">🔑 Change Password</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="mo-user">
   <div class="modal">
     <div class="modal-header">
@@ -1098,6 +1117,24 @@ async function doLogin() {
     $('login-pass').value = '';
     $('login-pass').focus();
   }
+}
+
+function openChangePw() {
+  ['cp-current','cp-new','cp-new2'].forEach(id => { $(id).value = ''; });
+  openModal('mo-pw');
+}
+
+async function saveChangePw() {
+  const currentPassword = $('cp-current').value;
+  const newPassword = $('cp-new').value;
+  if (!currentPassword || !newPassword) { toast('Please fill all fields','⚠️'); return; }
+  if (newPassword.length < 8)           { toast('New password must be at least 8 characters','⚠️'); return; }
+  if (newPassword !== $('cp-new2').value) { toast('New passwords do not match','⚠️'); return; }
+  try {
+    await api('POST', '/auth/change-password', { currentPassword, newPassword });
+    closeModal('mo-pw');
+    toast('Password changed ✓');
+  } catch(e) { toast(e.message,'❌'); }
 }
 
 async function doLogout() {

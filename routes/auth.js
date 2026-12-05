@@ -11,6 +11,11 @@ function requireAuth(req, res, next) {
   next();
 }
 
+// Superadmin can always download; anyone else needs the "Data Export" role.
+function canExport(roles) {
+  return roles.includes('Superadmin') || roles.includes('Data Export');
+}
+
 function hasAdminAccess(session) {
   const roles = session.roles || [];
   return roles.includes('Superadmin') || roles.includes('Admin');
@@ -55,7 +60,8 @@ router.post('/login', async (req, res) => {
       initials: user.initials,
       roles,
       isSuperadmin: roles.includes('Superadmin'),
-      isAdmin: roles.includes('Admin') || roles.includes('Superadmin')
+      isAdmin: roles.includes('Admin') || roles.includes('Superadmin'),
+      canExport: canExport(roles)
     });
   } catch (err) {
     console.error('Login error:', err);
@@ -98,7 +104,8 @@ router.get('/me', requireAuth, async (req, res) => {
       initials: user.initials,
       roles,
       isSuperadmin: roles.includes('Superadmin'),
-      isAdmin: roles.includes('Admin') || roles.includes('Superadmin')
+      isAdmin: roles.includes('Admin') || roles.includes('Superadmin'),
+      canExport: canExport(roles)
     });
   } catch (err) {
     console.error('/auth/me error:', err);
@@ -133,3 +140,4 @@ router.post('/change-password', requireAuth, async (req, res) => {
 module.exports = router;
 module.exports.requireAuth = requireAuth;
 module.exports.hasAdminAccess = hasAdminAccess;
+module.exports.canExport = canExport;

@@ -241,6 +241,13 @@ input, select, textarea { font-family: inherit; }
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th { text-align: left; padding: 11px 14px; font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--text3); border-bottom: 1px solid var(--border); white-space: nowrap; }
 .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table th.sel-col, .data-table td.sel-col { width: 36px; padding-right: 0; }
+.sel-col input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent, #4f7cff); }
+.selbar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.selbar.show { display: flex; }
+.social-links { display: inline-flex; gap: 4px; }
+.social-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 5px; font-size: 10px; font-weight: 700; text-decoration: none; color: #fff; }
+.social-links a.li { background: #0a66c2; } .social-links a.x { background: #222; border: 1px solid #555; } .social-links a.fb { background: #1877f2; }
 .data-table tr:last-child td { border-bottom: none; }
 .data-table tbody tr { transition: background .12s; cursor: pointer; }
 .data-table tbody tr:hover { background: var(--surface2); }
@@ -502,7 +509,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
     <div class="page" id="page-allleads">
       <div class="section-header">
         <div class="section-title">All Leads</div>
-        <button class="btn btn-primary" onclick="openLeadModal()">＋ Add Lead</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary export-btn" style="display:none" onclick="exportPanel('leads')">⬇️ Export</button>
+          <button class="btn btn-primary" onclick="openLeadModal()">＋ Add Lead</button>
+        </div>
       </div>
       <div class="filters-bar">
         <select class="filter-select" id="f-status" onchange="renderLeads()">
@@ -519,12 +529,15 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <div class="view-tab"        id="vt-kanban" onclick="setView('kanban')">⣿ Kanban</div>
         </div>
       </div>
+      <div class="selbar" id="selbar-leads"></div>
       <div id="leads-wrap"></div>
     </div>
 
     <!-- ── MY LEADS ── -->
     <div class="page" id="page-myleads">
-      <div class="section-header"><div class="section-title">My Leads</div></div>
+      <div class="section-header"><div class="section-title">My Leads</div>
+        <button class="btn btn-secondary export-btn" style="display:none" onclick="exportMyLeads()">⬇️ Export</button>
+      </div>
       <div id="myleads-wrap"></div>
     </div>
 
@@ -533,16 +546,18 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="section-header">
         <div class="section-title">Database Pool</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="downloadDbTemplate()">⬇️ CSV Template</button>
+          <button class="btn btn-secondary export-btn" style="display:none" onclick="exportPanel('database')">⬇️ Export</button>
+          <button class="btn btn-secondary" onclick="downloadDbTemplate()">📄 CSV Template</button>
           <button class="btn btn-secondary" onclick="$('csv-file').click()">📤 Import CSV</button>
           <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none" onchange="handleCsvFile(event)">
           <button class="btn btn-primary" onclick="openDbModal()">＋ Add Record</button>
         </div>
       </div>
+      <div class="selbar" id="selbar-database"></div>
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Social</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="db-body"></tbody>
           </table>
         </div>
@@ -590,7 +605,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
     <div class="page" id="page-deals">
       <div class="section-header">
         <div class="section-title">Deals</div>
-        <button class="btn btn-primary" onclick="openDealModal()">＋ New Deal</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary export-btn" style="display:none" onclick="exportPanel('deals')">⬇️ Export</button>
+          <button class="btn btn-primary" onclick="openDealModal()">＋ New Deal</button>
+        </div>
       </div>
       <div class="card" style="margin-bottom:16px">
         <div class="card-header"><span>💱</span><div class="card-title">Closed Value by Currency</div>
@@ -598,10 +616,11 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         </div>
         <div class="card-body" id="deals-currency-summary"></div>
       </div>
+      <div class="selbar" id="selbar-deals"></div>
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th>Lead</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-deals" title="Select all" onclick="toggleAll('deals', this.checked)"></th><th>Lead</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="deals-body"></tbody>
           </table>
         </div>
@@ -719,6 +738,9 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <select class="form-control" id="lf-status"><option>Contacted</option><option>Qualified</option><option>Disqualified</option><option>Progressing</option><option>Converted</option><option>Lost</option><option>Quoted</option></select>
         </div>
         <div class="form-group full"><label class="form-label">Product / Services</label><input class="form-control" id="lf-product" list="product-list" placeholder="e.g. CRM Software"></div>
+        <div class="form-group"><label class="form-label">LinkedIn</label><input class="form-control" id="lf-linkedin" placeholder="linkedin.com/in/…"></div>
+        <div class="form-group"><label class="form-label">X</label><input class="form-control" id="lf-x" placeholder="x.com/…"></div>
+        <div class="form-group full"><label class="form-label">Facebook</label><input class="form-control" id="lf-facebook" placeholder="facebook.com/…"></div>
         <div class="form-group full">
           <label class="form-label">Stakeholders</label>
           <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -783,6 +805,9 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="db-email"></div>
         <div class="form-group"><label class="form-label">Phone</label><input class="form-control" id="db-phone"></div>
         <div class="form-group full"><label class="form-label">Industry</label><input class="form-control" id="db-industry" placeholder="e.g. Manufacturing"></div>
+        <div class="form-group"><label class="form-label">LinkedIn</label><input class="form-control" id="db-linkedin" placeholder="linkedin.com/in/…"></div>
+        <div class="form-group"><label class="form-label">X</label><input class="form-control" id="db-x" placeholder="x.com/…"></div>
+        <div class="form-group full"><label class="form-label">Facebook</label><input class="form-control" id="db-facebook" placeholder="facebook.com/…"></div>
         <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-control" id="db-notes" rows="2"></textarea></div>
       </div>
     </div>
@@ -1151,6 +1176,8 @@ function showApp() {
     $('admin-section').style.display = '';
     $('nav-users').style.display     = '';
   }
+  // Export buttons only for people allowed to download
+  document.querySelectorAll('.export-btn').forEach(b => { b.style.display = ME.canExport ? '' : 'none'; });
   // Load default page
   loadAndRender('dashboard');
 }
@@ -1403,7 +1430,8 @@ function renderLeads() {
     return true;
   });
 
-  if (leadView === 'kanban') { renderKanban('leads-wrap', fl); return; }
+  SHOWN.leads = fl.map(l => l.id);
+  if (leadView === 'kanban') { renderKanban('leads-wrap', fl); renderSelBar('leads'); return; }
 
   if (!fl.length) {
     $('leads-wrap').innerHTML = `<div class="card"><div class="card-body">${emptyHTML('🎯','No leads match your filters')}</div></div>`;
@@ -1412,12 +1440,14 @@ function renderLeads() {
   $('leads-wrap').innerHTML = `
     <div class="card"><div style="padding:0">
       <table class="data-table">
-        <thead><tr><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
+        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
         <tbody>${fl.map(l => `
           <tr onclick="openDetail(${l.id})">
+            ${selCell('leads', l.id)}
             <td>
               <div style="font-weight:600">${esc(l.name)}</div>
               <div style="font-size:11px;color:var(--text3)">${esc(l.email||'')}</div>
+              ${socialLinks(l) ? `<div style="margin-top:4px">${socialLinks(l)}</div>` : ''}
             </td>
             <td>${statusBadge(l.status)}</td>
             <td>${tempBadge(l.temp)}</td>
@@ -1430,6 +1460,7 @@ function renderLeads() {
         </tbody>
       </table>
     </div></div>`;
+  renderSelBar('leads');
 }
 
 function renderMyLeads() {
@@ -1523,6 +1554,7 @@ async function openDetail(id) {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 24px">
               <div><div class="form-label">Email</div><div style="margin-top:4px">${esc(lead.email||'—')}</div></div>
               <div><div class="form-label">Phone</div><div style="margin-top:4px">${esc(lead.phone||'—')}</div></div>
+              ${socialLinks(lead) ? `<div style="grid-column:1/-1"><div class="form-label">Social</div><div style="margin-top:6px">${socialLinks(lead)}</div></div>` : ''}
               <div><div class="form-label">Source</div><div style="margin-top:4px">${esc(lead.source||'—')}</div></div>
               <div><div class="form-label">Product / Services</div><div style="margin-top:4px">${esc(lead.product||'—')}</div></div>
               <div><div class="form-label">Created</div><div style="margin-top:4px;font-size:12px;color:var(--text2)">${fdt(lead.created_at)}</div></div>
@@ -1764,6 +1796,9 @@ function openLeadModal(lead=null) {
   $('lf-status').value= lead?.status || 'Contacted';
   $('lf-product').value = lead?.product || '';
   $('lf-notes').value = lead?.notes  || '';
+  $('lf-linkedin').value = lead?.linkedin_url || '';
+  $('lf-x').value        = lead?.x_url        || '';
+  $('lf-facebook').value = lead?.facebook_url || '';
   $('lf-stk-sel').innerHTML = ALL_USERS
     .map(u => `<option value="${u.id}">${esc(u.fullName)} · ${(u.roles||[]).map(r=>esc(r.name)).join(', ')}</option>`)
     .join('');
@@ -1796,7 +1831,8 @@ async function saveLead() {
     name, email:$('lf-email').value.trim(), phone:$('lf-phone').value.trim(),
     source:$('lf-source').value, temp:$('lf-temp').value, status:$('lf-status').value,
     product:$('lf-product').value.trim(),
-    notes:$('lf-notes').value.trim(), ownerIds:editStk.map(s=>s.id)
+    notes:$('lf-notes').value.trim(), ownerIds:editStk.map(s=>s.id),
+    linkedinUrl:$('lf-linkedin').value.trim(), xUrl:$('lf-x').value.trim(), facebookUrl:$('lf-facebook').value.trim()
   };
   const id = $('lf-id').value;
   try {
@@ -1811,7 +1847,7 @@ async function saveLead() {
 
 async function deleteLead(id) {
   const ok = await confirm2(
-    'This will permanently delete the lead and all its activity history.',
+    'The lead will be removed from every list. Its history is kept and an admin can restore it.',
     'Delete Lead?','🗑️','Yes, Delete','btn-danger'
   );
   if (!ok) return;
@@ -1833,6 +1869,9 @@ function openDbModal(rec=null) {
   $('db-phone').value       = rec?.phone          || '';
   $('db-industry').value    = rec?.industry        || '';
   $('db-notes').value       = rec?.notes          || '';
+  $('db-linkedin').value    = rec?.linkedin_url   || '';
+  $('db-x').value           = rec?.x_url          || '';
+  $('db-facebook').value    = rec?.facebook_url   || '';
   openModal('mo-db');
 }
 
@@ -1846,7 +1885,10 @@ async function saveDbRec() {
     email:         $('db-email').value.trim(),
     phone:         $('db-phone').value.trim(),
     industry:      $('db-industry').value.trim(),
-    notes:         $('db-notes').value.trim()
+    notes:         $('db-notes').value.trim(),
+    linkedinUrl:   $('db-linkedin').value.trim(),
+    xUrl:          $('db-x').value.trim(),
+    facebookUrl:   $('db-facebook').value.trim()
   };
   const id = $('db-id').value;
   try {
@@ -1861,11 +1903,14 @@ async function saveDbRec() {
 
 function renderDbTable() {
   if (!dbCache.length) {
-    $('db-body').innerHTML = `<tr><td colspan="9"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
+    $('db-body').innerHTML = `<tr><td colspan="11"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
+    SHOWN.database = []; renderSelBar('database');
     return;
   }
+  SHOWN.database = dbCache.map(r => r.id);
   $('db-body').innerHTML = dbCache.map(r => `
     <tr onclick="editDbRec(${r.id})" title="Click to edit">
+      ${selCell('database', r.id)}
       <td>
         <div style="font-weight:600">${esc(r.name)}</div>
         <div style="font-size:11px;color:var(--text3)">${esc(r.industry||'')}</div>
@@ -1874,6 +1919,7 @@ function renderDbTable() {
       <td style="font-size:12px;color:var(--text2)">${esc(r.designation||'—')}</td>
       <td style="font-size:13px">${esc(r.email||'—')}</td>
       <td style="font-size:13px">${esc(r.phone||'—')}</td>
+      <td>${socialLinks(r) || '<span style="color:var(--text3)">—</span>'}</td>
       <td style="font-size:13px;color:var(--text2)">${esc(r.industry||'—')}</td>
       <td style="font-size:12px;color:var(--text2)">${esc(r.added_by_name||'—')}</td>
       <td style="font-size:12px;color:var(--text3)">${fd(r.created_at)}</td>
@@ -1885,6 +1931,7 @@ function renderDbTable() {
         </div>
       </td>
     </tr>`).join('');
+  renderSelBar('database');
 }
 
 // Look up a record by id from cache, then open the edit modal
@@ -1929,6 +1976,97 @@ async function deleteRec(id) {
   await loadDb(); renderDbTable();
 }
 
+/* ─────────────── SELECTION + EXPORT ─────────────── */
+// Ticked rows per page, and the rows the page currently shows (after filters).
+const SEL   = { database: new Set(), leads: new Set(), deals: new Set() };
+const SHOWN = { database: [], leads: [], deals: [] };
+
+function socialLinks(r) {
+  const out = [];
+  const link = (url, cls, label, title) => url ? out.push(`<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${title}" onclick="event.stopPropagation()">${label}</a>`) : null;
+  link(r.linkedin_url, 'li', 'in', 'LinkedIn');
+  link(r.x_url, 'x', 'X', 'X');
+  link(r.facebook_url, 'fb', 'f', 'Facebook');
+  return out.length ? `<span class="social-links">${out.join('')}</span>` : '';
+}
+
+function selCell(panel, id) {
+  return `<td class="sel-col" onclick="event.stopPropagation()"><input type="checkbox" ${SEL[panel].has(id) ? 'checked' : ''} onclick="toggleSel('${panel}', ${id}, this.checked)"></td>`;
+}
+
+function toggleSel(panel, id, on) {
+  if (on) SEL[panel].add(id); else SEL[panel].delete(id);
+  renderSelBar(panel);
+}
+
+// Header box: tick or clear every row the page shows right now.
+function toggleAll(panel, on) {
+  SHOWN[panel].forEach(id => on ? SEL[panel].add(id) : SEL[panel].delete(id));
+  if (panel === 'database') renderDbTable();
+  else if (panel === 'deals') renderDeals();
+  else renderLeads();
+}
+
+function clearSel(panel) {
+  SEL[panel].clear();
+  toggleAll(panel, false);
+}
+
+function renderSelBar(panel) {
+  // Forget ticks on rows that no longer exist (deleted or converted).
+  const shown = new Set(SHOWN[panel]);
+  const all = panel === 'database' ? dbCache : panel === 'deals' ? dealsCache : leadsCache;
+  const exists = new Set(all.map(r => r.id));
+  [...SEL[panel]].forEach(id => { if (!exists.has(id)) SEL[panel].delete(id); });
+
+  const n = SEL[panel].size;
+  const box = $('selall-' + panel);
+  if (box) {
+    const shownSel = SHOWN[panel].filter(id => SEL[panel].has(id)).length;
+    box.checked = shownSel > 0 && shownSel === SHOWN[panel].length;
+    box.indeterminate = shownSel > 0 && shownSel < SHOWN[panel].length;
+  }
+  const bar = $('selbar-' + panel);
+  if (!bar) return;
+  bar.classList.toggle('show', n > 0);
+  if (!n) { bar.innerHTML = ''; return; }
+  const hidden = [...SEL[panel]].filter(id => !shown.has(id)).length;
+  bar.innerHTML = `<strong>${n} selected</strong>` +
+    (hidden ? `<span style="color:var(--text3)">(${hidden} hidden by filters)</span>` : '') +
+    (ME.canExport ? `<button class="btn btn-secondary btn-xs" onclick="exportPanel('${panel}')">⬇️ Export selected</button>` : '') +
+    `<button class="btn btn-secondary btn-xs" onclick="clearSel('${panel}')">Clear</button>`;
+}
+
+// Downloads the ticked rows, or every row the page shows when none are ticked.
+async function exportPanel(panel, idsOverride) {
+  const ids = idsOverride || (SEL[panel].size ? [...SEL[panel]] : SHOWN[panel]);
+  if (!ids.length) { toast('Nothing to export','⚠️'); return; }
+  try {
+    const r = await fetch('/api/export', {
+      method: 'POST', credentials: 'include', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ panel, ids })
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d.error || 'Export failed');
+    }
+    const blob = await r.blob();
+    const m = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = m ? m[1] : `operaplex-${panel}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(`Exported ${ids.length} row${ids.length!==1?'s':''} ✓`,'⬇️');
+  } catch (e) { toast(e.message,'❌'); }
+}
+
+function exportMyLeads() {
+  const mine = leadsCache.filter(l => (l.owners||[]).some(o => o.id === ME.id)).map(l => l.id);
+  exportPanel('leads', mine);
+}
+
 /* ─────────────── CSV IMPORT ─────────────── */
 // Minimal RFC-4180-ish CSV parser (handles quotes, commas, newlines inside quotes)
 function parseCSV(text) {
@@ -1963,6 +2101,9 @@ function mapHeader(h) {
   if (['contactperson','contact','nameofcontactperson','contactname','person'].includes(k)) return 'contactPerson';
   if (['designation','title','role','jobtitle','position'].includes(k)) return 'designation';
   if (['notes','note','remarks','comment','comments'].includes(k)) return 'notes';
+  if (['linkedin','linkedinurl','linkedinprofile','linkedinpage'].includes(k)) return 'linkedinUrl';
+  if (['x','xurl','twitter','twitterurl','xpage','xprofile','twitterprofile'].includes(k)) return 'xUrl';
+  if (['facebook','facebookurl','facebookpage','facebookprofile','fb'].includes(k)) return 'facebookUrl';
   return null;
 }
 
@@ -2005,8 +2146,8 @@ async function handleCsvFile(ev) {
 }
 
 function downloadDbTemplate() {
-  const headers = ['Name','Contact Person','Designation','Email','Phone','Industry','Notes'];
-  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','Manufacturing','Met at trade show'];
+  const headers = ['Name','Contact Person','Designation','Email','Phone','Industry','Notes','LinkedIn','X','Facebook'];
+  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','Manufacturing','Met at trade show','linkedin.com/in/janedoe','x.com/janedoe','facebook.com/janedoe'];
   const csv = headers.join(',') + '\n' + sample.map(v => `"${v}"`).join(',') + '\n';
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -2071,14 +2212,17 @@ function renderDealsCurrencySummary(target, deals) {
 function renderDeals() {
   renderDealsCurrencySummary('deals-currency-summary', dealsCache);
   if (!dealsCache.length) {
-    $('deals-body').innerHTML = `<tr><td colspan="8"><div style="padding:24px">${emptyHTML('💰','No deals yet — open a lead and create a deal')}</div></td></tr>`;
+    $('deals-body').innerHTML = `<tr><td colspan="9"><div style="padding:24px">${emptyHTML('💰','No deals yet — open a lead and create a deal')}</div></td></tr>`;
+    SHOWN.deals = []; renderSelBar('deals');
     return;
   }
+  SHOWN.deals = dealsCache.map(d => d.id);
   $('deals-body').innerHTML = dealsCache.map(d => {
     const pay = (d.stage==='Invoiced' || d.stage==='Invoice Paid')
       ? `<div style="font-size:11px;color:var(--text2);margin-top:3px">${esc(d.payment_status)}${d.payment_status==='Partially Paid' ? ' · '+esc(fmtMoney(d.amount_paid,d.currency)) : ''}</div>`
       : '';
     return `<tr onclick="openDealDetail(${d.id})" style="cursor:pointer" title="Click for deal timeline">
+      ${selCell('deals', d.id)}
       <td style="font-weight:600" onclick="event.stopPropagation();openDetail(${d.lead_id})"><span style="color:#7fa2ff">${esc(d.lead_name)}</span></td>
       <td style="font-size:12px;color:var(--text2)">${esc(d.product||'—')}</td>
       <td style="font-weight:700">${esc(fmtMoney(d.value, d.currency))} <span style="font-size:10px;color:var(--text3)">${esc(d.currency)}</span></td>
@@ -2094,6 +2238,7 @@ function renderDeals() {
       </td>
     </tr>`;
   }).join('');
+  renderSelBar('deals');
 }
 
 /* ─── Deal modal ─── */
@@ -2300,7 +2445,7 @@ async function saveDeal() {
 }
 
 async function deleteDeal(id) {
-  const ok = await confirm2('Delete this deal? This cannot be undone.','Delete Deal?','🗑️','Delete','btn-danger');
+  const ok = await confirm2('Delete this deal? It is removed from every list; its history is kept and an admin can restore it.','Delete Deal?','🗑️','Delete','btn-danger');
   if (!ok) return;
   try {
     await api('DELETE', `/deals/${id}`);

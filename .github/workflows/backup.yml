@@ -1,0 +1,45 @@
+# Nightly copy of the Supabase database, kept for 30 days as a downloadable
+# file under this repository's Actions tab. Supabase's free plan keeps no
+# backups of its own, so this is the safety net until the move to Pro.
+#
+# Needs one repository secret, SUPABASE_DB_URL: the Session pooler connection
+# string from Supabase's Connect button (port 5432, not 6543), with the real
+# password in it. Set it under Settings > Secrets and variables > Actions.
+
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: '30 1 * * *'   # 01:30 UTC = 02:30 in Lagos
+  workflow_dispatch:        # "Run workflow" button for a backup on demand
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Dump the database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "SUPABASE_DB_URL secret is not set"; exit 1; fi
+          mkdir -p out
+          stamp=$(date -u +%Y-%m-%d)
+          # pg_dump must be as new as the server, so use the official image.
+          docker run --rm -e DB_URL -v "$PWD/out:/out" postgres:17 \
+            sh -c 'pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --format=custom --file=/out/operaplexcrm.dump'
+          mv out/operaplexcrm.dump "out/operaplexcrm-$stamp.dump"
+          ls -l out
+          # Refuse a suspiciously small file (an empty or failed dump).
+          test "$(stat -c %s out/operaplexcrm-$stamp.dump)" -gt 5000
+
+      - name: Keep it for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: operaplexcrm-db-${{ github.run_id }}
+          path: out/*.dump
+          retention-days: 30
+          if-no-files-found: error

@@ -49,3 +49,18 @@ sidebar.
   role stops it from the next call.
 - Never returned: password hashes, sessions, tokens, the exports table, audit
   rows for users and roles.
+
+## Tests
+
+Every pull request runs the automated tests (GitHub Actions, "Tests"). They
+use a throwaway database with made-up records and never touch Supabase. How
+to run them locally, and the full list of what they check, is in
+[tests/README.md](../tests/README.md).
+
+Contract drift rule: `tests/snapshots/tools-v1.1.json` records every tool's
+inputs and the field names and types of its answers. If a change makes that
+snapshot fail, it changes the contract: raise the contract version (in the
+specification and in `meta.contract`) in the same pull request and update
+the snapshot with `npm run test:update-snapshots`. The CEO brief snapshot
+(`tests/snapshots/ceo-brief-2026-12-15.json`) changes only when Phase 2
+tuning of the brief is approved.

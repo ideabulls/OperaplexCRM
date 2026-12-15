@@ -1,0 +1,104 @@
+# Tests
+
+Automated tests for the AI access layer (MCP endpoint, OAuth sign-in, the 14
+tools, the Connected AI apps API) and the country field. Phase 1.1, section A.
+
+## Run them
+
+You need Postgres 16 on your own machine. Tests never use `DATABASE_URL` and
+refuse to start if `TEST_DATABASE_URL` points at Supabase or at any host other
+than this machine.
+
+```bash
+export TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
+npm test                      # everything, with the coverage gate
+npm run test:unit             # only the tests that need no database
+node tests/run.js tests/integration/oauth.test.js   # one file
+```
+
+`npm test` builds a template database (migrations 0001 to 0006, then
+`tests/fixtures/seed.sql`), gives each test file its own copy, and deletes the
+copies at the end. Coverage of `lib/ai/**` and `routes/ai.js` must stay at
+85% of lines or more, or the run fails.
+
+In CI (`.github/workflows/tests.yml`) the same command runs against a Postgres
+service inside the job, on every pull request and every push to main. The
+report is kept as a downloadable artifact for 30 days.
+
+## Test data
+
+`tests/fixtures/seed.sql` is written by hand: 6 users (password `testpass`),
+8 leads, 8 deals, 15 deal events, 8 tasks, 12 pool contacts and 10 audit rows,
+all made up, all dated around 15 December 2026. Emails use `.example` and
+`.test` domains only. Never copy live data into it.
+
+Tests run with `NODE_ENV=test` and `AI_TEST_TODAY=2026-12-15`, so "today" is
+fixed and answers never change from day to day. Outside `NODE_ENV=test` that
+setting is ignored (see `lib/ai/util.js` and `tests/unit/util.test.js`).
+
+## Snapshots
+
+| File | What it records | When it may change |
+| --- | --- | --- |
+| `snapshots/tools-v1.1.json` | tools/list, and each tool's output field names and types | only with a contract version bump |
+| `snapshots/ceo-brief-2026-12-15.json` | ceo_brief for the four periods | only when Phase 2 tuning is approved |
+
+Rewrite them on purpose with `npm run test:update-snapshots`, and explain why
+in the pull request.
+
+## Adding tests in later PRs
+
+Put tests for a new section next to the existing ones (for example privacy
+cases in `integration/privacy.test.js`). If a later PR adds a migration, it is
+picked up automatically from `supabase/migrations`. If it needs more fixture
+rows, add them to `seed.sql` and keep them made up.
+
+## Where the 42 Phase 1 checks live
+
+| # | Check | File |
+| --- | --- | --- |
+| 1 | Admin without AI Assistant is refused | integration/oauth.test.js |
+| 2 | Admin with AI Assistant gets crm.read crm.team.read | integration/oauth.test.js |
+| 3 | Non-admin is refused | integration/oauth.test.js |
+| 4 | Superadmin can allow contact details (crm.contacts.read) | integration/oauth.test.js |
+| 5 | Unmasked fields with contact details | integration/privacy.test.js |
+| 6 | Masked fields without contact details | integration/privacy.test.js |
+| 7 | Email search only with contact details | integration/privacy.test.js |
+| 8 | list_leads status Won → INVALID_ARGUMENT | integration/tools/list_leads.test.js |
+| 9 | list_leads owner_id with unowned → INVALID_ARGUMENT | integration/tools/list_leads.test.js |
+| 10 | list_leads unknown field → UNKNOWN_FIELD | integration/tools/list_leads.test.js |
+| 11 | list_leads limit 101 → INVALID_ARGUMENT | integration/tools/list_leads.test.js |
+| 12 | list_leads created_from 2026-02-30 → INVALID_ARGUMENT | integration/tools/list_leads.test.js |
+| 13 | list_leads created_to before created_from | integration/tools/list_leads.test.js |
+| 14 | search query too short | integration/tools/search.test.js |
+| 15 | search without query | integration/tools/search.test.js |
+| 16 | get_lead missing id → NOT_FOUND | integration/tools/get_lead.test.js |
+| 17 | get_deal id 0 → INVALID_ARGUMENT | integration/tools/get_deal.test.js |
+| 18 | list_deals lowercase currency | integration/tools/list_deals.test.js |
+| 19 | list_deals max_value below min_value | integration/tools/list_deals.test.js |
+| 20 | list_tasks scope user without user_id | integration/tools/list_tasks.test.js |
+| 21 | list_tasks user_id without scope user | integration/tools/list_tasks.test.js |
+| 22 | recent_activity since more than 90 days ago | integration/tools/recent_activity.test.js |
+| 23 | recent_activity since in the future | integration/tools/recent_activity.test.js |
+| 24 | revenue_report without to | integration/tools/revenue_report.test.js |
+| 25 | ceo_brief unknown period | integration/tools/ceo_brief.test.js |
+| 26 | Cursor reused with other filters → INVALID_CURSOR | integration/tools/list_pool_contacts.test.js |
+| 27 | Garbage cursor → INVALID_CURSOR | integration/tools/list_pool_contacts.test.js |
+| 28 | Unknown tool → JSON-RPC −32602 | integration/mcp.test.js |
+| 29 | Unknown method → JSON-RPC −32601 | integration/mcp.test.js |
+| 30 | Paging returns every pool row once | integration/tools/list_pool_contacts.test.js |
+| 31 | Deleted pool row hidden | integration/tools/get_pool_contact.test.js |
+| 32 | Pipeline totals equal SQL | integration/tools/pipeline_summary.test.js |
+| 33 | Refresh works | integration/oauth.test.js |
+| 34 | Old refresh token refused after rotation | integration/oauth.test.js |
+| 35 | Authorization code reuse refused | integration/oauth.test.js |
+| 36 | Code reuse revokes the connection; 401 with resource_metadata | integration/oauth.test.js |
+| 37 | Inactive user → FORBIDDEN | integration/permissions.test.js |
+| 38 | Revoke through the app API | integration/connected-apps.test.js |
+| 39 | Revoked connection → 401 | integration/connected-apps.test.js |
+| 40 | Request log has ok and error rows | integration/audit.test.js, integration/connected-apps.test.js |
+| 41 | Info endpoint | integration/connected-apps.test.js |
+| 42 | 61st call in a minute → RATE_LIMITED, retry after 60 | integration/limits.test.js |
+
+Non-admin row visibility (owned leads, deals on owned leads, own tasks only)
+is in `integration/permissions.test.js`.

@@ -5,7 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "migrate": "node scripts/migrate/build-import.js"
+    "migrate": "node scripts/migrate/build-import.js",
+    "test": "node tests/run.js",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:update-snapshots": "UPDATE_SNAPSHOTS=1 node tests/run.js tests/integration/contract-snapshot.test.js tests/integration/ceo-brief-regression.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

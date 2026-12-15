@@ -3,3 +3,5 @@ node_modules/
 *.sqlite
 .env*
 migration-out/
+coverage/
+test-output.txt

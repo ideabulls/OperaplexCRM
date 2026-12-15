@@ -11,6 +11,8 @@ Then open http://localhost:3000
 
 Log in with your own account. Never publish real usernames or passwords here.
 
+Tests: `npm test` (needs a local Postgres in `TEST_DATABASE_URL`; never the live database). See [tests/README.md](tests/README.md).
+
 > If `npm install` fails with a 403 from `registry.npmmirror.com`, delete `package-lock.json` and run `npm install` again — it resolves against the public npm registry.
 
 ## Feature overview

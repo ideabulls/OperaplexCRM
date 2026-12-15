@@ -528,6 +528,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         </select>
         <select class="filter-select" id="f-owner" onchange="renderLeads()"><option value="">All Owners</option></select>
         <select class="filter-select" id="f-tag" onchange="renderLeads()"><option value="">All Tags</option></select>
+        <select class="filter-select" id="f-country" onchange="renderLeads()"><option value="">All Countries</option></select>
         <select class="filter-select" id="f-email" onchange="renderLeads()">
           <option value="">Any email status</option><option value="ok">Can be emailed</option><option value="optout">Opted out</option><option value="none">No email address</option>
         </select>
@@ -561,8 +562,9 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         </div>
       </div>
       <div class="filters-bar">
-        <input class="filter-select" id="fdb-search" placeholder="Search name, contact, email…" oninput="renderDbTable()" style="min-width:220px;cursor:text">
+        <input class="filter-select" id="fdb-search" placeholder="Search name, contact, email, country…" oninput="renderDbTable()" style="min-width:220px;cursor:text">
         <select class="filter-select" id="fdb-tag" onchange="renderDbTable()"><option value="">All Tags</option></select>
+        <select class="filter-select" id="fdb-country" onchange="renderDbTable()"><option value="">All Countries</option></select>
         <select class="filter-select" id="fdb-email" onchange="renderDbTable()">
           <option value="">Any email status</option><option value="ok">Can be emailed</option><option value="optout">Opted out</option><option value="none">No email address</option>
         </select>
@@ -572,7 +574,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Social</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Country</th><th>Social</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="db-body"></tbody>
           </table>
         </div>
@@ -755,7 +757,8 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         <div class="form-group full"><label class="form-label">Product / Services</label><input class="form-control" id="lf-product" list="product-list" placeholder="e.g. CRM Software"></div>
         <div class="form-group"><label class="form-label">Contact Person</label><input class="form-control" id="lf-contact" placeholder="e.g. John Smith"></div>
         <div class="form-group"><label class="form-label">Designation</label><input class="form-control" id="lf-designation" placeholder="e.g. Procurement Head"></div>
-        <div class="form-group full"><label class="form-label">Industry</label><input class="form-control" id="lf-industry" placeholder="e.g. Manufacturing"></div>
+        <div class="form-group"><label class="form-label">Industry</label><input class="form-control" id="lf-industry" placeholder="e.g. Manufacturing"></div>
+        <div class="form-group"><label class="form-label">Country</label><input class="form-control" id="lf-country" list="country-list" placeholder="Blank = from phone code"></div>
         <div class="form-group"><label class="form-label">LinkedIn</label><input class="form-control" id="lf-linkedin" placeholder="linkedin.com/in/…"></div>
         <div class="form-group"><label class="form-label">X</label><input class="form-control" id="lf-x" placeholder="x.com/…"></div>
         <div class="form-group full"><label class="form-label">Facebook</label><input class="form-control" id="lf-facebook" placeholder="facebook.com/…"></div>
@@ -826,7 +829,8 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         <div class="form-group"><label class="form-label">Designation</label><input class="form-control" id="db-designation" placeholder="e.g. Procurement Head"></div>
         <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="db-email"></div>
         <div class="form-group"><label class="form-label">Phone</label><input class="form-control" id="db-phone"></div>
-        <div class="form-group full"><label class="form-label">Industry</label><input class="form-control" id="db-industry" placeholder="e.g. Manufacturing"></div>
+        <div class="form-group"><label class="form-label">Industry</label><input class="form-control" id="db-industry" placeholder="e.g. Manufacturing"></div>
+        <div class="form-group"><label class="form-label">Country</label><input class="form-control" id="db-country" list="country-list" placeholder="Blank = from phone code"></div>
         <div class="form-group"><label class="form-label">LinkedIn</label><input class="form-control" id="db-linkedin" placeholder="linkedin.com/in/…"></div>
         <div class="form-group"><label class="form-label">X</label><input class="form-control" id="db-x" placeholder="x.com/…"></div>
         <div class="form-group full"><label class="form-label">Facebook</label><input class="form-control" id="db-facebook" placeholder="facebook.com/…"></div>
@@ -878,6 +882,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 
 <!-- Shared product/services suggestions -->
 <datalist id="tag-list"></datalist>
+<datalist id="country-list"></datalist>
 <datalist id="product-list"></datalist>
 
 <!-- Deal Modal -->
@@ -1449,7 +1454,8 @@ function renderLeads() {
   const ow = $('f-owner').value;
   const sr = $('global-search').value.toLowerCase();
   fillTagFilter('f-tag', leadsCache);
-  const tg = $('f-tag').value, em = $('f-email').value;
+  fillCountryFilter('f-country', leadsCache);
+  const tg = $('f-tag').value, em = $('f-email').value, co = $('f-country').value;
 
   const fl = leadsCache.filter(l => {
     if (st && l.status !== st) return false;
@@ -1457,6 +1463,7 @@ function renderLeads() {
     if (ow && !(l.owners||[]).some(o => String(o.id) === ow)) return false;
     if (sr && !l.name.toLowerCase().includes(sr) && !(l.email||'').toLowerCase().includes(sr)) return false;
     if (tg && !(l.tags||[]).includes(tg)) return false;
+    if (co && (l.country||'') !== co) return false;
     if (!emailFilterOk(l, em)) return false;
     return true;
   });
@@ -1471,7 +1478,7 @@ function renderLeads() {
   $('leads-wrap').innerHTML = `
     <div class="card"><div style="padding:0">
       <table class="data-table">
-        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
+        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Country</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
         <tbody>${fl.map(l => `
           <tr onclick="openDetail(${l.id})">
             ${selCell('leads', l.id)}
@@ -1484,6 +1491,7 @@ function renderLeads() {
             <td>${statusBadge(l.status)}</td>
             <td>${tempBadge(l.temp)}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.product||'—')}</td>
+            <td style="font-size:12px;color:var(--text2)">${esc(l.country||'—')}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.source||'')}</td>
             <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(l.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
             <td><span style="font-size:12px;color:var(--text3)">${(l.actions||[]).length} actions</span></td>
@@ -1586,6 +1594,7 @@ async function openDetail(id) {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 24px">
               <div><div class="form-label">Email</div><div style="margin-top:4px">${esc(lead.email||'—')}</div></div>
               <div><div class="form-label">Phone</div><div style="margin-top:4px">${esc(lead.phone||'—')}</div></div>
+              <div><div class="form-label">Country</div><div style="margin-top:4px">${esc(lead.country||'—')}</div></div>
               ${socialLinks(lead) ? `<div style="grid-column:1/-1"><div class="form-label">Social</div><div style="margin-top:6px">${socialLinks(lead)}</div></div>` : ''}
               ${lead.contact_person || lead.designation ? `<div><div class="form-label">Contact Person</div><div style="margin-top:4px">${esc(lead.contact_person||'—')}${lead.designation ? ` <span style="color:var(--text3);font-size:12px">· ${esc(lead.designation)}</span>` : ''}</div></div>` : ''}
               ${lead.industry ? `<div><div class="form-label">Industry</div><div style="margin-top:4px">${esc(lead.industry)}</div></div>` : ''}
@@ -1949,21 +1958,23 @@ async function saveDbRec() {
 
 function renderDbTable() {
   if (!dbCache.length) {
-    $('db-body').innerHTML = `<tr><td colspan="11"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
+    $('db-body').innerHTML = `<tr><td colspan="12"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
     SHOWN.database = []; renderSelBar('database');
     return;
   }
   fillTagFilter('fdb-tag', dbCache);
-  const q = $('fdb-search').value.trim().toLowerCase(), tg = $('fdb-tag').value, em = $('fdb-email').value;
+  fillCountryFilter('fdb-country', dbCache);
+  const q = $('fdb-search').value.trim().toLowerCase(), tg = $('fdb-tag').value, em = $('fdb-email').value, co = $('fdb-country').value;
   const list = dbCache.filter(r => {
-    if (q && ![r.name, r.contact_person, r.email, r.industry, r.designation].some(v => (v||'').toLowerCase().includes(q))) return false;
+    if (q && ![r.name, r.contact_person, r.email, r.industry, r.designation, r.country].some(v => (v||'').toLowerCase().includes(q))) return false;
     if (tg && !(r.tags||[]).includes(tg)) return false;
+    if (co && (r.country||'') !== co) return false;
     return emailFilterOk(r, em);
   });
   $('fdb-count').textContent = list.length === dbCache.length ? `${dbCache.length} records` : `${list.length} of ${dbCache.length} records`;
   SHOWN.database = list.map(r => r.id);
   if (!list.length) {
-    $('db-body').innerHTML = `<tr><td colspan="11"><div style="padding:24px">${emptyHTML('🔎','No records match your filters')}</div></td></tr>`;
+    $('db-body').innerHTML = `<tr><td colspan="12"><div style="padding:24px">${emptyHTML('🔎','No records match your filters')}</div></td></tr>`;
     renderSelBar('database');
     return;
   }
@@ -1979,6 +1990,7 @@ function renderDbTable() {
       <td style="font-size:12px;color:var(--text2)">${esc(r.designation||'—')}</td>
       <td style="font-size:13px">${esc(r.email||'—')}</td>
       <td style="font-size:13px">${esc(r.phone||'—')}</td>
+      <td style="font-size:13px;color:var(--text2)">${esc(r.country||'—')}</td>
       <td>${socialLinks(r) || '<span style="color:var(--text3)">—</span>'}</td>
       <td style="font-size:13px;color:var(--text2)">${esc(r.industry||'—')}</td>
       <td style="font-size:12px;color:var(--text2)">${esc(r.added_by_name||'—')}</td>
@@ -2063,7 +2075,23 @@ function fillTagFilter(id, list) {
   sel.value = tags.includes(cur) ? cur : '';
 }
 
+// Country filter: the countries the given records have.
+function fillCountryFilter(id, list) {
+  const sel = $(id), cur = sel.value;
+  const cs = [...new Set(list.map(r => r.country).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  sel.innerHTML = '<option value="">All Countries</option>' + cs.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = cs.includes(cur) ? cur : '';
+}
+
+let COUNTRIES = null;
+async function fillCountryList() {
+  if (!COUNTRIES) { try { COUNTRIES = await api('GET', '/dbrecords/countries'); } catch(e) { COUNTRIES = []; } }
+  $('country-list').innerHTML = COUNTRIES.map(c => `<option value="${esc(c)}">`).join('');
+}
+
 function fillContactFields(pre, r) {
+  $(pre+'-country').value      = r?.country || '';
+  fillCountryList();
   $(pre+'-tags').value         = (r?.tags||[]).join(', ');
   $(pre+'-consent-src').value  = r?.consent_source || '';
   $(pre+'-consent-date').value = r?.consent_date   || '';
@@ -2074,6 +2102,7 @@ function fillContactFields(pre, r) {
 function readContactFields(pre) {
   return {
     tags: $(pre+'-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+    country:       $(pre+'-country').value.trim(),
     consentSource: $(pre+'-consent-src').value.trim(),
     consentDate:   $(pre+'-consent-date').value,
     emailOptOut:   $(pre+'-optout').checked
@@ -2218,6 +2247,7 @@ function mapHeader(h) {
   if (['email','emailaddress','mail'].includes(k)) return 'email';
   if (['phone','phonenumber','mobile','contactnumber','tel'].includes(k)) return 'phone';
   if (['industry','sector'].includes(k)) return 'industry';
+  if (['country','nation','countryname'].includes(k)) return 'country';
   if (['contactperson','contact','nameofcontactperson','contactname','person'].includes(k)) return 'contactPerson';
   if (['designation','title','role','jobtitle','position'].includes(k)) return 'designation';
   if (['notes','note','remarks','comment','comments'].includes(k)) return 'notes';
@@ -2270,8 +2300,8 @@ async function handleCsvFile(ev) {
 }
 
 function downloadDbTemplate() {
-  const headers = ['Name','Contact Person','Designation','Email','Phone','Industry','Notes','LinkedIn','X','Facebook','Tags','Consent Source','Consent Date','Email Opt-out'];
-  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','Manufacturing','Met at trade show','linkedin.com/in/janedoe','x.com/janedoe','facebook.com/janedoe','Conference 2026; Manufacturing','Africa Tech Summit, Lagos','2026-11-20','No'];
+  const headers = ['Name','Contact Person','Designation','Email','Phone','Country','Industry','Notes','LinkedIn','X','Facebook','Tags','Consent Source','Consent Date','Email Opt-out'];
+  const sample  = ['Acme Corp','Jane Doe','Purchase Manager','jane@acme.com','+1-555-0100','United States','Manufacturing','Met at trade show','linkedin.com/in/janedoe','x.com/janedoe','facebook.com/janedoe','Conference 2026; Manufacturing','Africa Tech Summit, Lagos','2026-11-20','No'];
   const csv = headers.join(',') + '\n' + sample.map(v => `"${v}"`).join(',') + '\n';
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);

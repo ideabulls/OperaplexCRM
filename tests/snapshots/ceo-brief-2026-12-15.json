@@ -1,0 +1,563 @@
+{
+  "last_7_days": {
+    "period": {
+      "from": "2026-12-09",
+      "to": "2026-12-15",
+      "label": "last_7_days"
+    },
+    "pipeline": [
+      {
+        "stage": "Quoted",
+        "currency": "USD",
+        "count": 2,
+        "value": "8000.00"
+      },
+      {
+        "stage": "Negotiated",
+        "currency": "NGN",
+        "count": 1,
+        "value": "2500000.00"
+      },
+      {
+        "stage": "Invoiced",
+        "currency": "EUR",
+        "count": 1,
+        "value": "12000.00"
+      }
+    ],
+    "cash": [
+      {
+        "currency": "EUR",
+        "invoiced": "12000.00",
+        "paid": "4000.00",
+        "outstanding": "8000.00"
+      },
+      {
+        "currency": "USD",
+        "invoiced": "9500.00",
+        "paid": "9500.00",
+        "outstanding": "0.00"
+      }
+    ],
+    "leads": {
+      "new": 3,
+      "by_temp": {
+        "Warm": 2,
+        "Cold": 1
+      },
+      "by_status": {
+        "Contacted": 1,
+        "Converted": 1,
+        "Lost": 1
+      },
+      "converted": 1,
+      "lost": 1
+    },
+    "deals": {
+      "new": 1,
+      "won": 1,
+      "lost": 1,
+      "stage_moves": 3
+    },
+    "tasks": {
+      "open": 5,
+      "overdue": 3,
+      "done_in_period": 1
+    },
+    "pool": {
+      "total": 11,
+      "added_in_period": 4,
+      "converted_in_period": 1,
+      "opted_out": 1
+    },
+    "attention": [
+      {
+        "kind": "stalled_deal",
+        "id": 2,
+        "title": "Irrigation pumps",
+        "days": 30
+      },
+      {
+        "kind": "overdue_task",
+        "id": 6,
+        "title": "Old task of Dayo",
+        "days": 15
+      },
+      {
+        "kind": "overdue_task",
+        "id": 5,
+        "title": "Chase the clinic invoice",
+        "days": 14
+      },
+      {
+        "kind": "idle_hot_lead",
+        "id": 2,
+        "title": "Lagos Agro Coop",
+        "days": 10
+      },
+      {
+        "kind": "overdue_task",
+        "id": 1,
+        "title": "Call Kola Foods",
+        "days": 5
+      }
+    ],
+    "previous": {
+      "period": {
+        "from": "2026-12-02",
+        "to": "2026-12-08"
+      },
+      "pipeline": null,
+      "cash": null,
+      "leads": {
+        "new": 0,
+        "by_temp": {},
+        "by_status": {},
+        "converted": 0,
+        "lost": 0
+      },
+      "deals": {
+        "new": 4,
+        "won": 1,
+        "lost": 0,
+        "stage_moves": 0
+      },
+      "tasks": {
+        "open": null,
+        "overdue": null,
+        "done_in_period": 1
+      },
+      "pool": {
+        "total": null,
+        "added_in_period": 1,
+        "converted_in_period": 0,
+        "opted_out": null
+      }
+    }
+  },
+  "last_30_days": {
+    "period": {
+      "from": "2026-11-16",
+      "to": "2026-12-15",
+      "label": "last_30_days"
+    },
+    "pipeline": [
+      {
+        "stage": "Quoted",
+        "currency": "USD",
+        "count": 2,
+        "value": "8000.00"
+      },
+      {
+        "stage": "Negotiated",
+        "currency": "NGN",
+        "count": 1,
+        "value": "2500000.00"
+      },
+      {
+        "stage": "Invoiced",
+        "currency": "EUR",
+        "count": 1,
+        "value": "12000.00"
+      }
+    ],
+    "cash": [
+      {
+        "currency": "EUR",
+        "invoiced": "12000.00",
+        "paid": "4000.00",
+        "outstanding": "8000.00"
+      },
+      {
+        "currency": "USD",
+        "invoiced": "9500.00",
+        "paid": "9500.00",
+        "outstanding": "0.00"
+      }
+    ],
+    "leads": {
+      "new": 5,
+      "by_temp": {
+        "Hot": 2,
+        "Warm": 2,
+        "Cold": 1
+      },
+      "by_status": {
+        "Progressing": 1,
+        "Qualified": 1,
+        "Contacted": 1,
+        "Converted": 1,
+        "Lost": 1
+      },
+      "converted": 1,
+      "lost": 1
+    },
+    "deals": {
+      "new": 5,
+      "won": 2,
+      "lost": 1,
+      "stage_moves": 3
+    },
+    "tasks": {
+      "open": 5,
+      "overdue": 3,
+      "done_in_period": 2
+    },
+    "pool": {
+      "total": 11,
+      "added_in_period": 8,
+      "converted_in_period": 1,
+      "opted_out": 1
+    },
+    "attention": [
+      {
+        "kind": "stalled_deal",
+        "id": 2,
+        "title": "Irrigation pumps",
+        "days": 30
+      },
+      {
+        "kind": "overdue_task",
+        "id": 6,
+        "title": "Old task of Dayo",
+        "days": 15
+      },
+      {
+        "kind": "overdue_task",
+        "id": 5,
+        "title": "Chase the clinic invoice",
+        "days": 14
+      },
+      {
+        "kind": "idle_hot_lead",
+        "id": 2,
+        "title": "Lagos Agro Coop",
+        "days": 10
+      },
+      {
+        "kind": "overdue_task",
+        "id": 1,
+        "title": "Call Kola Foods",
+        "days": 5
+      }
+    ],
+    "previous": {
+      "period": {
+        "from": "2026-10-17",
+        "to": "2026-11-15"
+      },
+      "pipeline": null,
+      "cash": null,
+      "leads": {
+        "new": 0,
+        "by_temp": {},
+        "by_status": {},
+        "converted": 0,
+        "lost": 0
+      },
+      "deals": {
+        "new": 2,
+        "won": 0,
+        "lost": 0,
+        "stage_moves": 1
+      },
+      "tasks": {
+        "open": null,
+        "overdue": null,
+        "done_in_period": 0
+      },
+      "pool": {
+        "total": null,
+        "added_in_period": 2,
+        "converted_in_period": 0,
+        "opted_out": null
+      }
+    }
+  },
+  "month_to_date": {
+    "period": {
+      "from": "2026-12-01",
+      "to": "2026-12-15",
+      "label": "month_to_date"
+    },
+    "pipeline": [
+      {
+        "stage": "Quoted",
+        "currency": "USD",
+        "count": 2,
+        "value": "8000.00"
+      },
+      {
+        "stage": "Negotiated",
+        "currency": "NGN",
+        "count": 1,
+        "value": "2500000.00"
+      },
+      {
+        "stage": "Invoiced",
+        "currency": "EUR",
+        "count": 1,
+        "value": "12000.00"
+      }
+    ],
+    "cash": [
+      {
+        "currency": "EUR",
+        "invoiced": "12000.00",
+        "paid": "4000.00",
+        "outstanding": "8000.00"
+      },
+      {
+        "currency": "USD",
+        "invoiced": "9500.00",
+        "paid": "9500.00",
+        "outstanding": "0.00"
+      }
+    ],
+    "leads": {
+      "new": 4,
+      "by_temp": {
+        "Hot": 1,
+        "Warm": 2,
+        "Cold": 1
+      },
+      "by_status": {
+        "Progressing": 1,
+        "Contacted": 1,
+        "Converted": 1,
+        "Lost": 1
+      },
+      "converted": 1,
+      "lost": 1
+    },
+    "deals": {
+      "new": 5,
+      "won": 2,
+      "lost": 1,
+      "stage_moves": 3
+    },
+    "tasks": {
+      "open": 5,
+      "overdue": 3,
+      "done_in_period": 2
+    },
+    "pool": {
+      "total": 11,
+      "added_in_period": 6,
+      "converted_in_period": 1,
+      "opted_out": 1
+    },
+    "attention": [
+      {
+        "kind": "stalled_deal",
+        "id": 2,
+        "title": "Irrigation pumps",
+        "days": 30
+      },
+      {
+        "kind": "overdue_task",
+        "id": 6,
+        "title": "Old task of Dayo",
+        "days": 15
+      },
+      {
+        "kind": "overdue_task",
+        "id": 5,
+        "title": "Chase the clinic invoice",
+        "days": 14
+      },
+      {
+        "kind": "idle_hot_lead",
+        "id": 2,
+        "title": "Lagos Agro Coop",
+        "days": 10
+      },
+      {
+        "kind": "overdue_task",
+        "id": 1,
+        "title": "Call Kola Foods",
+        "days": 5
+      }
+    ],
+    "previous": {
+      "period": {
+        "from": "2026-11-16",
+        "to": "2026-11-30"
+      },
+      "pipeline": null,
+      "cash": null,
+      "leads": {
+        "new": 1,
+        "by_temp": {
+          "Hot": 1
+        },
+        "by_status": {
+          "Qualified": 1
+        },
+        "converted": 0,
+        "lost": 0
+      },
+      "deals": {
+        "new": 0,
+        "won": 0,
+        "lost": 0,
+        "stage_moves": 0
+      },
+      "tasks": {
+        "open": null,
+        "overdue": null,
+        "done_in_period": 0
+      },
+      "pool": {
+        "total": null,
+        "added_in_period": 2,
+        "converted_in_period": 0,
+        "opted_out": null
+      }
+    }
+  },
+  "quarter_to_date": {
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-12-15",
+      "label": "quarter_to_date"
+    },
+    "pipeline": [
+      {
+        "stage": "Quoted",
+        "currency": "USD",
+        "count": 2,
+        "value": "8000.00"
+      },
+      {
+        "stage": "Negotiated",
+        "currency": "NGN",
+        "count": 1,
+        "value": "2500000.00"
+      },
+      {
+        "stage": "Invoiced",
+        "currency": "EUR",
+        "count": 1,
+        "value": "12000.00"
+      }
+    ],
+    "cash": [
+      {
+        "currency": "EUR",
+        "invoiced": "12000.00",
+        "paid": "4000.00",
+        "outstanding": "8000.00"
+      },
+      {
+        "currency": "USD",
+        "invoiced": "9500.00",
+        "paid": "9500.00",
+        "outstanding": "0.00"
+      }
+    ],
+    "leads": {
+      "new": 6,
+      "by_temp": {
+        "Hot": 2,
+        "Warm": 2,
+        "Cold": 2
+      },
+      "by_status": {
+        "Progressing": 1,
+        "Qualified": 1,
+        "Contacted": 1,
+        "Quoted": 1,
+        "Converted": 1,
+        "Lost": 1
+      },
+      "converted": 1,
+      "lost": 1
+    },
+    "deals": {
+      "new": 7,
+      "won": 2,
+      "lost": 1,
+      "stage_moves": 4
+    },
+    "tasks": {
+      "open": 5,
+      "overdue": 3,
+      "done_in_period": 2
+    },
+    "pool": {
+      "total": 11,
+      "added_in_period": 10,
+      "converted_in_period": 1,
+      "opted_out": 1
+    },
+    "attention": [
+      {
+        "kind": "stalled_deal",
+        "id": 2,
+        "title": "Irrigation pumps",
+        "days": 30
+      },
+      {
+        "kind": "overdue_task",
+        "id": 6,
+        "title": "Old task of Dayo",
+        "days": 15
+      },
+      {
+        "kind": "overdue_task",
+        "id": 5,
+        "title": "Chase the clinic invoice",
+        "days": 14
+      },
+      {
+        "kind": "idle_hot_lead",
+        "id": 2,
+        "title": "Lagos Agro Coop",
+        "days": 10
+      },
+      {
+        "kind": "overdue_task",
+        "id": 1,
+        "title": "Call Kola Foods",
+        "days": 5
+      }
+    ],
+    "previous": {
+      "period": {
+        "from": "2026-07-17",
+        "to": "2026-09-30"
+      },
+      "pipeline": null,
+      "cash": null,
+      "leads": {
+        "new": 1,
+        "by_temp": {
+          "Hot": 1
+        },
+        "by_status": {
+          "Disqualified": 1
+        },
+        "converted": 0,
+        "lost": 0
+      },
+      "deals": {
+        "new": 0,
+        "won": 0,
+        "lost": 0,
+        "stage_moves": 0
+      },
+      "tasks": {
+        "open": null,
+        "overdue": null,
+        "done_in_period": 0
+      },
+      "pool": {
+        "total": null,
+        "added_in_period": 1,
+        "converted_in_period": 0,
+        "opted_out": null
+      }
+    }
+  }
+}

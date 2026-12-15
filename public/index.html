@@ -431,6 +431,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="nav-item" data-page="pipeline"><span class="nav-icon">📋</span><span>Pipeline</span></div>
       <div class="nav-section" id="admin-section" style="display:none">Admin</div>
       <div class="nav-item" data-page="users" id="nav-users" style="display:none"><span class="nav-icon">⚙️</span><span>User Management</span></div>
+      <div class="nav-item" data-page="aiapps" id="nav-aiapps" style="display:none"><span class="nav-icon">🤖</span><span>Connected AI apps</span></div>
       <div class="nav-section">Analytics</div>
       <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span><span>Reports</span></div>
     </div>
@@ -660,6 +661,41 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           <table class="data-table">
             <thead><tr><th>User</th><th>Username</th><th>Email</th><th>Roles</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
             <tbody id="users-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONNECTED AI APPS ── -->
+    <div class="page" id="page-aiapps">
+      <div class="section-header"><div class="section-title">Connected AI apps</div></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>🔌</span><div class="card-title">Connect Claude or ChatGPT</div></div>
+        <div class="card-body" style="font-size:13px;line-height:1.6">
+          <div style="margin-bottom:10px">AI apps get <b>read-only</b> access to the CRM data your account can see. Every request is logged. Emails and phone numbers are hidden unless the Superadmin allows them.</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+            <span style="color:var(--text3)">Server address</span>
+            <input class="form-control" id="ai-mcp-url" readonly style="max-width:420px;font-family:monospace">
+            <button class="btn btn-secondary btn-sm" onclick="copyAiUrl()">Copy</button>
+          </div>
+          <div id="ai-connect-help"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>🤖</span><div class="card-title">Connections</div></div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>App</th><th>User</th><th>Contact details</th><th>Calls (7 days)</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+            <tbody id="ai-conn-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" id="ai-log-card" style="display:none">
+        <div class="card-header"><span>📜</span><div class="card-title">AI request log (latest 200)</div></div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Time</th><th>Connection</th><th>Tool</th><th>Inputs</th><th>Result</th><th>Rows</th><th>ms</th></tr></thead>
+            <tbody id="ai-log-body"></tbody>
           </table>
         </div>
       </div>
@@ -1208,6 +1244,11 @@ function showApp() {
     $('admin-section').style.display = '';
     $('nav-users').style.display     = '';
   }
+  // Connected AI apps: Superadmin, and Admins who hold the AI Assistant role
+  if (ME.isSuperadmin || (ME.roles.includes('Admin') && ME.roles.includes('AI Assistant'))) {
+    $('admin-section').style.display = '';
+    $('nav-aiapps').style.display = '';
+  }
   // Export buttons only for people allowed to download
   document.querySelectorAll('.export-btn').forEach(b => { b.style.display = ME.canExport ? '' : 'none'; });
   // Load default page
@@ -1218,7 +1259,7 @@ function showApp() {
 const PAGE_TITLES = {
   dashboard:'Dashboard', tasks:'My Tasks', allleads:'All Leads', myleads:'My Leads',
   database:'Database Pool', deals:'Deals', pipeline:'Pipeline',
-  users:'User Management', reports:'Reports'
+  users:'User Management', reports:'Reports', aiapps:'Connected AI apps'
 };
 // Programmatically switch to a page (used by buttons/links)
 function go(page) {
@@ -1251,6 +1292,7 @@ async function loadAndRender(page) {
   else if (page === 'pipeline')  { await loadLeads(); renderPipeline(); }
   else if (page === 'users')     { await loadUsers(); renderUsersTable(); }
   else if (page === 'reports')   { await loadLeads(); await loadDeals(); renderReports(); }
+  else if (page === 'aiapps')    { await renderAiApps(); }
 }
 
 /* ─────────────── DATA ─────────────── */
@@ -2780,6 +2822,57 @@ function getRPC(name) {
   if (name==='Superadmin')    return 'sa';
   if (name==='CRM Executive') return 'crm';
   return '';
+}
+
+/* ─────────────── CONNECTED AI APPS ─────────────── */
+function fmtWhen(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+function copyAiUrl() {
+  const v = $('ai-mcp-url').value;
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast('Address copied'), () => { $('ai-mcp-url').select(); });
+}
+async function renderAiApps() {
+  let info, conns;
+  try {
+    [info, conns] = await Promise.all([api('GET', '/ai/info'), api('GET', '/ai/connections')]);
+  } catch (e) { toast(e.message, '⚠️'); return; }
+  $('ai-mcp-url').value = info.mcpUrl;
+  $('ai-connect-help').innerHTML = info.canConnect
+    ? `<b>Claude:</b> Settings → Connectors → Add custom connector → paste the address → Connect, then sign in here and press Allow.<br>
+       <b>ChatGPT</b> (Pro, Business or Enterprise): in Settings, add a custom app or connector (MCP server) → paste the address, choose OAuth → sign in here and press Allow.`
+    : `Your account can't connect AI apps. The Superadmin, or an Admin with the <b>AI Assistant</b> role, can.`;
+  $('ai-conn-body').innerHTML = conns.length ? conns.map(c => `<tr>
+      <td>${esc(c.name)}</td><td>${esc(c.clientName)}</td><td>${esc(c.user.fullName)}</td>
+      <td>${info.isSuperadmin && !c.revokedAt
+        ? `<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${c.contactsRead ? 'checked' : ''} onchange="setAiContacts(${c.id}, this.checked)"> ${c.contactsRead ? 'Shown' : 'Hidden'}</label>`
+        : (c.contactsRead ? 'Shown' : 'Hidden')}</td>
+      <td>${c.calls7d}</td><td>${fmtWhen(c.lastUsedAt)}</td>
+      <td>${c.revokedAt ? '<span style="color:var(--text3)">Disconnected</span>' : '<span style="color:var(--success,#3dd68c)">Active</span>'}</td>
+      <td>${c.revokedAt ? '' : `<button class="btn btn-danger btn-sm" onclick="revokeAi(${c.id})">Disconnect</button>`}</td>
+    </tr>`).join('') : `<tr><td colspan="8">${emptyHTML('🤖', 'No AI apps connected yet')}</td></tr>`;
+  $('ai-log-card').style.display = info.isSuperadmin ? '' : 'none';
+  if (info.isSuperadmin) {
+    const log = await api('GET', '/ai/requests').catch(() => []);
+    $('ai-log-body').innerHTML = log.length ? log.map(l => `<tr>
+        <td style="white-space:nowrap">${fmtWhen(l.at)}</td><td>${esc(l.connection || '')}</td><td><code>${esc(l.tool)}</code></td>
+        <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px" title="${esc(JSON.stringify(l.arguments || {}))}">${esc(JSON.stringify(l.arguments || {}))}</td>
+        <td>${l.outcome === 'ok' ? 'ok' : `<span style="color:#ff6b81">${esc(l.outcome)}</span>`}</td><td>${l.rows}</td><td>${l.ms}</td>
+      </tr>`).join('') : `<tr><td colspan="7">${emptyHTML('📜', 'No AI requests yet')}</td></tr>`;
+  }
+}
+async function setAiContacts(id, on) {
+  try { await api('PATCH', '/ai/connections/' + id, { contactsRead: on }); toast(on ? 'Contact details now shown to this AI app' : 'Contact details now hidden'); }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderAiApps();
+}
+async function revokeAi(id) {
+  if (!(await confirm2('This AI app will lose access straight away. You can connect it again later.', 'Disconnect AI app?', '🔌', 'Disconnect'))) return;
+  try { await api('POST', '/ai/connections/' + id + '/revoke'); toast('Disconnected'); }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderAiApps();
 }
 
 function renderUsersTable() {

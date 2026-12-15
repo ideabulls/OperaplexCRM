@@ -11,6 +11,9 @@ const dbRecordsRoutes = require('./routes/dbrecords');
 const dealsRoutes = require('./routes/deals');
 const todosRoutes = require('./routes/todos');
 const exportRoutes = require('./routes/export');
+const aiRoutes = require('./routes/ai');
+const aiOauth = require('./lib/ai/oauth');
+const aiMcp = require('./lib/ai/mcp');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
@@ -20,7 +23,11 @@ if (isProd && !process.env.SESSION_SECRET) {
 }
 
 app.set('trust proxy', 1); // Vercel terminates HTTPS in front of the app
-app.use(express.json({ limit: '5mb' })); // CSV imports post many records at once
+// The MCP endpoint parses its own (smaller) bodies; everything else gets JSON
+// up to 5 MB (CSV imports) and HTML-form bodies (the AI sign-in pages).
+const jsonBody = express.json({ limit: '5mb' });
+app.use((req, res, next) => (req.path === '/mcp' ? next() : jsonBody(req, res, next)));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 // Sessions live in Postgres (table "session"), so logins survive restarts and
 // work across Vercel's many short-lived instances.
@@ -86,6 +93,12 @@ app.use('/api/dbrecords', dbRecordsRoutes);
 app.use('/api/deals', dealsRoutes);
 app.use('/api/todos', todosRoutes);
 app.use('/api/export', exportRoutes);
+app.use('/api/ai', aiRoutes);
+
+// AI access (MCP tool specification v1.0): OAuth sign-in and the MCP endpoint.
+// The MCP endpoint uses bearer tokens, never the session cookie.
+app.use(aiOauth.router);
+app.use(aiMcp.router);
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

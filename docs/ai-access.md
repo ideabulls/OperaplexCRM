@@ -109,3 +109,21 @@ create view db_records with (security_invoker = true) as select * from db_record
 revoke all on leads, deals, todos, db_records from anon, authenticated;
 commit;
 ```
+
+## Privacy (Phase 1.1 Section D, contract 1.1)
+
+One detector, `lib/ai/pii.js`, finds contact details in text (spec D2):
+
+| Kind | Mask | Example |
+|---|---|---|
+| Email | first character, `***`, `@domain` | `ada.obi@kanu.ng` → `a***@kanu.ng` |
+| 9 or more digits (optionally after `+` or `00`; spaces, dots, dashes, brackets allowed) | `*******` + last 3 digits | `+234 803 123 4567` → `*******567` |
+| Links to linkedin.com, x.com, twitter.com, facebook.com, fb.com, instagram.com, tiktok.com, wa.me | `[social link hidden]` | `wa.me/2348031234567` → `[social link hidden]` |
+
+Never masked: dates and times, money (after USD, NGN, EUR, GBP, INR, $, ₦, €, £, or written with thousands separators), and numbers shorter than 9 digits. A 9+ digit reference (bank account, ID) is masked on purpose; runs longer than 15 digits are masked too. Names in free text are not detected. Masking twice gives the same result as masking once.
+
+- **Free text (D1):** for a connection without contact details, these fields are masked before they are shortened: pool and lead notes; lead action description and next action; response summary and counter action; deal event detail; deal and task titles (everywhere they appear, including the CEO brief's attention items); `last_next_action` in stalled_items; `entity_label` in recent_activity; `subtitle` in search (money values in deal subtitles are kept). `meta.masked_matches` counts the replacements in every answer (0 when contact details are allowed). The app itself always shows full text. **To give an internal assistant full text, the Superadmin switches on "contact details" for that connection in Connected AI apps.**
+- **Logs (D3):** every string in a tool call's arguments is masked before it is saved in `ai_requests`, whatever the connection. AI-module error logs print only an error code and a masked message, never a request body. Tool error messages to masked connections are masked. The username rule for `ai_auth_events` is built with that table in section C.
+- **Opt-out (D4):** pool contacts and leads carry `contact_flags` (`["email_opted_out"]` when they opted out, else `[]`) in list, get, search and stalled_items. Search subtitles add "opted out of email". The server instructions tell the AI never to propose emailing those contacts.
+
+Migration `0008_privacy.sql` (no schema change) masks the arguments of log rows written before this release; run the read-only `0008_privacy_dryrun.sql` first. Both use temporary SQL copies of the detector that vanish after the session; a test keeps them identical to `pii.js`. The clean-up is one-way by design; the backup taken before it is the only copy of the old values.

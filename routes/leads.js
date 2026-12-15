@@ -78,7 +78,8 @@ async function hydrateLead(db, lead) {
     actions: await fetchActions(db, lead.id),
     responses: await fetchResponses(db, lead.id),
     deals,
-    matured: deals.length > 0
+    matured: deals.length > 0,
+    isDemo: !!lead.is_demo
   };
 }
 

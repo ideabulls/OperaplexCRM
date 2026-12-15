@@ -102,3 +102,13 @@ rows, add them to `seed.sql` and keep them made up.
 
 Non-admin row visibility (owned leads, deals on owned leads, own tasks only)
 is in `integration/permissions.test.js`.
+
+## Demo records (Phase 1.1 Section E)
+
+| File | Checks |
+|---|---|
+| `integration/demo.test.js` | include_demo on the 7 list tools, totals tools refuse it, get_* return demo by id, cursor locks the mode, app `isDemo`, the Superadmin tag endpoint, lead-to-deal/task inheritance |
+| `integration/demo-migration.test.js` | 0007 on made-up rows shaped like the live CRM (`fixtures/demo-legacy.sql`): exactly leads 1-5, deals 1-5, tasks 1-9, pool 1-3; dry run changes nothing; a renamed sample lead is not tagged |
+
+The seed's demo rows (lead 9, deal 9, tasks 9-10, pool 13) fall inside the CEO
+brief's periods, so the unchanged CEO brief snapshot proves totals leave demo out.

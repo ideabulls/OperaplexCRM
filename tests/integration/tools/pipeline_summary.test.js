@@ -18,10 +18,10 @@ test('valid call: rows per stage and currency, totals and win rate', async () =>
   assert.deepEqual(data.totals.map((t) => t.currency), ['EUR', 'NGN', 'USD']);
 });
 
-test('totals equal a direct SQL sum over visible deals', async () => {
+test('totals equal a direct SQL sum over visible, non-demo deals', async () => {
   const { data } = await ok({ deal_from: '2025-12-16', deal_to: '2026-12-15' });
   const direct = await app.sql(`SELECT currency, sum(value)::numeric(14,2)::text AS v, count(*)::int AS n FROM deals
-    WHERE deal_date >= '2025-12-15T23:00:00Z' AND deal_date < '2026-12-15T23:00:00Z' GROUP BY currency ORDER BY currency`);
+    WHERE NOT is_demo AND deal_date >= '2025-12-15T23:00:00Z' AND deal_date < '2026-12-15T23:00:00Z' GROUP BY currency ORDER BY currency`);
   assert.deepEqual(data.totals.map((t) => [t.currency, t.value, t.count]), direct.map((r) => [r.currency, r.v, r.n]));
 });
 

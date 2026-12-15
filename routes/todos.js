@@ -20,7 +20,7 @@ async function userIsAdmin(db, userId) {
 
 const SELECT = `
   SELECT t.id, t.title, t.lead_id, t.deal_id, t.user_id, t.due_date, t.priority,
-         t.done, t.created_by, t.created_at, t.completed_at,
+         t.done, t.created_by, t.created_at, t.completed_at, t.is_demo,
          u.full_name AS user_name, u.initials AS user_initials,
          l.name AS lead_name,
          d.product AS deal_product, d.currency AS deal_currency, d.value AS deal_value
@@ -59,7 +59,8 @@ router.get('/', requireAuth, async (req, res) => {
              CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END ASC,
              t.due_date ASC, t.id DESC`;
 
-    res.json(await db.all2(sql, params));
+    const rows = await db.all2(sql, params);
+    res.json(rows.map(t => ({ ...t, isDemo: !!t.is_demo })));
   } catch (err) {
     console.error('GET /todos error:', err);
     res.status(500).json({ error: 'Internal server error' });

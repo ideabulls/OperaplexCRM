@@ -122,6 +122,26 @@ insert into db_records_all (id, name, email, phone, industry, contact_person, de
   (12, 'Deleted Pool Record', 'gone@deletedpool.example', '08000000012',      'Retail',       '',           '',         '', 4, '2026-11-02T09:00:00Z', '', '', '', null, '{}', false, '', null, 'Nigeria', '2026-12-03T09:00:00Z');
 select setval(pg_get_serial_sequence('db_records_all', 'id'), 100, true);
 
+-- ---- demo records (section E) ---------------------------------------------------
+-- Tagged Demo, like the old Nexus samples. They fall inside the CEO brief's
+-- periods on purpose: every total must stay exactly as if they did not exist.
+insert into leads_all (id, name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, country, is_demo) overriding system value values
+  (9, 'Demo Sample Corp', 'cto@demosample.example', '08011110009', 'Other', 'Hot', 'Progressing', 'Solar Kits', 'Sample record.', 4, '2026-12-12T09:00:00Z', '2026-12-12T09:00:00Z', 'Nigeria', true);
+insert into lead_owners (lead_id, user_id) values (9, 4);
+insert into lead_actions (id, lead_id, action_type, description, next_action, done_by, action_date, created_at) overriding system value values
+  (9, 9, 'Call', 'Sample call.', 'Sample follow-up', 4, '2026-12-14T11:00:00Z', '2026-12-14T11:00:00Z');
+-- No is_demo given: the inheritance trigger must tag the deal and the task.
+insert into deals_all (id, lead_id, title, product, value, currency, stage, payment_status, amount_paid, deal_date, created_by, created_at, updated_at) overriding system value values
+  (9, 9, 'Demo solar deal', 'Solar Kits', 7777, 'USD', 'Negotiated', 'Unpaid', 0, '2026-11-01T10:00:00Z', 4, '2026-12-12T10:00:00Z', '2026-12-13T10:00:00Z');
+insert into deal_events (id, deal_id, event_type, detail, done_by, created_at) overriding system value values
+  (16, 9, 'Created', 'Deal created — Quoted · USD 7,777',          4, '2026-12-12T10:00:00Z'),
+  (17, 9, 'Stage',   'Stage changed: Quoted → Invoice Paid',       4, '2026-12-13T10:00:00Z');
+insert into todos_all (id, title, lead_id, deal_id, user_id, due_date, priority, done, created_by, created_at, completed_at) overriding system value values
+  (9,  'Demo overdue task', 9, null, 4, '2026-11-20', 'High', false, 4, '2026-11-10T09:00:00Z', null),
+  (10, 'Demo done task',    null, 9, 2, '2026-12-12', 'Low',  true,  2, '2026-12-10T09:00:00Z', '2026-12-13T09:00:00Z');
+insert into db_records_all (id, name, email, phone, industry, added_by, created_at, tags, email_opt_out, country, is_demo) overriding system value values
+  (13, 'Demo Pool Ltd', 'info@demopool.example', '08011110013', 'Solar', 1, '2026-12-13T09:00:00Z', '{solar}', true, 'Nigeria', true);
+
 -- ---- audit log ------------------------------------------------------------------
 -- The triggers logged the inserts above at the moment the fixture loaded. Replace
 -- them with fixed history so period counts never depend on when tests run.
@@ -136,6 +156,9 @@ insert into audit_log (table_name, row_id, action, before, after, at) values
   ('todos_all',      '4',  'update', '{"id": 4, "user_id": 3, "done": false}', '{"id": 4, "user_id": 3, "done": true}', '2026-12-13T09:00:00Z'),
   ('leads_all',      '1',  'update', '{"id": 1, "temp": "Warm"}',          '{"id": 1, "temp": "Hot"}',         '2026-12-05T10:00:00Z'),
   ('leads_all',      '6',  'insert', null, '{"id": 6, "status": "Contacted"}', '2026-12-11T09:00:00Z'),
-  ('db_records_all', '12', 'update', '{"id": 12, "deleted_at": null}',     '{"id": 12, "deleted_at": "2026-12-03T09:00:00+00:00"}', '2026-12-03T09:00:00Z');
+  ('db_records_all', '12', 'update', '{"id": 12, "deleted_at": null}',     '{"id": 12, "deleted_at": "2026-12-03T09:00:00+00:00"}', '2026-12-03T09:00:00Z'),
+  -- demo: must never count
+  ('leads_all',      '9',  'update', '{"id": 9, "status": "Qualified"}',   '{"id": 9, "status": "Lost"}',      '2026-12-14T10:00:00Z'),
+  ('db_records_all', '13', 'update', '{"id": 13, "converted_lead_id": null}', '{"id": 13, "converted_lead_id": 9}', '2026-12-14T10:00:00Z');
 
 commit;

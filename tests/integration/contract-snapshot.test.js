@@ -55,7 +55,7 @@ test('each tool\'s output field names and types match the snapshot', async () =>
   matchSnapshot(FILE, shapes, 'outputs');
 });
 
-test('the contract version in every answer is 1.0', async () => {
+test('the contract version in every answer is 1.1', async () => {
   const r = await expectOk(app.base, tok, 'ceo_brief', {});
-  assert.equal(r.meta.contract, '1.0');
+  assert.equal(r.meta.contract, '1.1');
 });

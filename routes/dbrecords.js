@@ -24,6 +24,7 @@ const SELECT_COLS = `
   d.consent_source,
   d.consent_date,
   d.country,
+  d.is_demo,
   d.added_by,
   d.created_at,
   u.full_name AS added_by_name
@@ -54,7 +55,7 @@ router.get('/', requireAuth, async (req, res) => {
       LEFT JOIN users u ON u.id = d.added_by
       ORDER BY d.created_at DESC, d.id DESC
     `);
-    res.json(rows);
+    res.json(rows.map(r => ({ ...r, isDemo: !!r.is_demo })));
   } catch (err) {
     console.error('GET /dbrecords error:', err);
     res.status(500).json({ error: 'Internal server error' });

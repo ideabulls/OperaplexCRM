@@ -96,7 +96,7 @@ test('tool results carry text content and structured content with meta', async (
   assert.equal(res.content[0].type, 'text');
   assert.match(res.content[0].text, /^list_leads: 2 of 7 item\(s\); more with next_cursor\./);
   const m = res.structuredContent.meta;
-  assert.equal(m.contract, '1.0');
+  assert.equal(m.contract, '1.1');
   assert.match(m.request_id, /^req_/);
   assert.match(m.generated_at, /Z$/);
   assert.equal(typeof m.masked, 'boolean');

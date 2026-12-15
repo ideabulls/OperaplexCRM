@@ -225,6 +225,9 @@ input, select, textarea { font-family: inherit; }
 .btn-icon{ padding: 7px; border-radius: var(--radius-sm); }
 
 /* ═══════════════ BADGES ═══════════════ */
+.badge-demo { background: rgba(155,163,196,.14); color: var(--text2); border: 1px solid rgba(155,163,196,.35); font-size: 10px; padding: 2px 7px; vertical-align: middle; }
+.demo-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer; user-select: none; white-space: nowrap; }
+.demo-switch input { width: 15px; height: 15px; cursor: pointer; }
 .badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .2px; }
 .badge-cold         { background: rgba(100,181,246,.12); color: var(--cold);    border: 1px solid rgba(100,181,246,.28); }
 .badge-warm         { background: rgba(255,179,71,.12);  color: var(--warn);    border: 1px solid rgba(255,179,71,.28); }
@@ -514,6 +517,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="section-header">
         <div class="section-title">All Leads</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <label class="demo-switch" title="Demo records are sample data from the old CRM"><input type="checkbox" class="demo-hide" checked onchange="setHideDemo(this.checked)"> Hide demo records</label>
           <button class="btn btn-secondary export-btn" style="display:none" onclick="exportPanel('leads')">⬇️ Export</button>
           <button class="btn btn-primary" onclick="openLeadModal()">＋ Add Lead</button>
         </div>
@@ -555,6 +559,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="section-header">
         <div class="section-title">Database Pool</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <label class="demo-switch" title="Demo records are sample data from the old CRM"><input type="checkbox" class="demo-hide" checked onchange="setHideDemo(this.checked)"> Hide demo records</label>
           <button class="btn btn-secondary export-btn" style="display:none" onclick="exportPanel('database')">⬇️ Export</button>
           <button class="btn btn-secondary" onclick="downloadDbTemplate()">📄 CSV Template</button>
           <button class="btn btn-secondary" onclick="$('csv-file').click()">📤 Import CSV</button>
@@ -586,8 +591,11 @@ textarea.form-control { resize: vertical; min-height: 80px; }
     <div class="page" id="page-tasks">
       <div class="section-header">
         <div class="section-title">My Tasks</div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label class="demo-switch" title="Demo records are sample data from the old CRM"><input type="checkbox" class="demo-hide" checked onchange="setHideDemo(this.checked)"> Hide demo records</label>
         <div id="tasks-scope-wrap" style="display:none">
           <select class="form-control" id="tasks-scope" style="width:auto;padding:7px 12px" onchange="renderTasks()"></select>
+        </div>
         </div>
       </div>
 
@@ -624,6 +632,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="section-header">
         <div class="section-title">Deals</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <label class="demo-switch" title="Demo records are sample data from the old CRM"><input type="checkbox" class="demo-hide" checked onchange="setHideDemo(this.checked)"> Hide demo records</label>
           <button class="btn btn-secondary export-btn" style="display:none" onclick="exportPanel('deals')">⬇️ Export</button>
           <button class="btn btn-primary" onclick="openDealModal()">＋ New Deal</button>
         </div>
@@ -647,7 +656,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 
     <!-- ── PIPELINE ── -->
     <div class="page" id="page-pipeline">
-      <div class="section-header"><div class="section-title">Pipeline View</div></div>
+      <div class="section-header"><div class="section-title">Pipeline View</div><label class="demo-switch" title="Demo records are sample data from the old CRM"><input type="checkbox" class="demo-hide" checked onchange="setHideDemo(this.checked)"> Hide demo records</label></div>
       <div id="pipeline-wrap"></div>
     </div>
     <!-- ── USER MANAGEMENT ── -->
@@ -1295,6 +1304,40 @@ async function loadAndRender(page) {
   else if (page === 'aiapps')    { await renderAiApps(); }
 }
 
+/* ─────────────── DEMO RECORDS ─────────────── */
+// Demo = sample records from the old CRM (tagged by migration 0007). Lists can
+// hide them (switch on by default, remembered per user in this browser);
+// Dashboard and Reports totals never count them.
+function demoKey() { return 'crm.hideDemo.' + (ME ? ME.id : ''); }
+function hideDemo() { return localStorage.getItem(demoKey()) !== '0'; }
+function setHideDemo(on) {
+  localStorage.setItem(demoKey(), on ? '1' : '0');
+  syncDemoSwitches();
+  const p = curPage();
+  if      (p === 'allleads') renderLeads();
+  else if (p === 'database') renderDbTable();
+  else if (p === 'deals')    renderDeals();
+  else if (p === 'pipeline') renderPipeline();
+  else if (p === 'tasks')    renderTasks();
+}
+function syncDemoSwitches() { document.querySelectorAll('.demo-hide').forEach(el => { el.checked = hideDemo(); }); }
+function demoFilter(list) { return hideDemo() ? (list||[]).filter(x => !x.isDemo) : (list||[]); }
+function noDemo(list) { return (list||[]).filter(x => !x.isDemo); }
+function demoChip(x) { return x && x.isDemo ? ' <span class="badge badge-demo" title="Sample record from the old CRM">Demo</span>' : ''; }
+function demoBtn(type, id, isDemo) {
+  if (!ME || !ME.isSuperadmin) return '';
+  return `<button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();setDemo('${type}',${id},${!isDemo})" title="Superadmin only">${isDemo ? 'Not demo' : 'Mark as demo'}</button>`;
+}
+async function setDemo(type, id, isDemo) {
+  try {
+    await api('POST', `/demo/${type}/${id}`, { isDemo });
+    toast(isDemo ? 'Marked as demo' : 'No longer demo', '🏷️');
+    if (type === 'lead' && $('mo-detail') && $('mo-detail').classList.contains('open')) openDetail(id);
+    if (type === 'deal' && $('mo-deal-detail') && $('mo-deal-detail').classList.contains('open')) openDealDetail(id);
+    await loadAndRender(curPage());
+  } catch (e) { toast(e.message || 'Could not change the demo tag', '⚠️'); }
+}
+
 /* ─────────────── DATA ─────────────── */
 async function loadLeads() {
   leadsCache = await api('GET', '/leads');
@@ -1332,7 +1375,7 @@ async function loadRoles()  { if (!ALL_ROLES.length) ALL_ROLES = await api('GET'
 /* ─────────────── DASHBOARD ─────────────── */
 function renderDash() {
   renderDashTasks();
-  const ls   = leadsCache;
+  const ls   = noDemo(leadsCache);
   const hot  = ls.filter(l=>l.temp==='Hot').length;
   const conv = ls.filter(l=>l.status==='Converted').length;
   const prog = ls.filter(l=>l.status==='Progressing').length;
@@ -1342,7 +1385,7 @@ function renderDash() {
     <div class="stat-card" style="--c:#4f7cff;--ico:'🎯'">
       <div class="stat-label">Total Leads</div>
       <div class="stat-value">${ls.length}</div>
-      <div class="stat-sub">${dbCache.length} in database pool</div>
+      <div class="stat-sub">${noDemo(dbCache).length} in database pool</div>
     </div>
     <div class="stat-card" style="--c:#ff4f6a;--ico:'🔥'">
       <div class="stat-label">Hot Leads</div>
@@ -1454,10 +1497,10 @@ function renderDash() {
     </div>`).join('') || emptyHTML('📅', 'No activity logged yet');
 
   // Closed deals by currency
-  renderDealsCurrencySummary('dash-deals-currency', dealsCache);
+  renderDealsCurrencySummary('dash-deals-currency', noDemo(dealsCache));
 
   // Top contributors by closed deal value
-  const cAgg = aggregateByContributor(dealsCache);
+  const cAgg = aggregateByContributor(noDemo(dealsCache));
   const cArr = Object.values(cAgg).sort((a,b) => {
     const sa = Object.values(a.byCur).reduce((x,y)=>x+y,0);
     const sb = Object.values(b.byCur).reduce((x,y)=>x+y,0);
@@ -1499,7 +1542,8 @@ function renderLeads() {
   fillCountryFilter('f-country', leadsCache);
   const tg = $('f-tag').value, em = $('f-email').value, co = $('f-country').value;
 
-  const fl = leadsCache.filter(l => {
+  syncDemoSwitches();
+  const fl = demoFilter(leadsCache).filter(l => {
     if (st && l.status !== st) return false;
     if (tp && l.temp   !== tp) return false;
     if (ow && !(l.owners||[]).some(o => String(o.id) === ow)) return false;
@@ -1525,7 +1569,7 @@ function renderLeads() {
           <tr onclick="openDetail(${l.id})">
             ${selCell('leads', l.id)}
             <td>
-              <div style="font-weight:600">${esc(l.name)}</div>
+              <div style="font-weight:600">${esc(l.name)}${demoChip(l)}</div>
               <div style="font-size:11px;color:var(--text3)">${esc(l.email||'')}</div>
               ${socialLinks(l) ? `<div style="margin-top:4px">${socialLinks(l)}</div>` : ''}
               ${contactBadges(l)}
@@ -1592,7 +1636,7 @@ function renderKanban(wrapId, list) {
         <div class="kanban-col-body">
           ${its.length ? its.map(l => `
             <div class="kanban-card" onclick="openDetail(${l.id})">
-              <div class="kanban-card-name">${esc(l.name)}</div>
+              <div class="kanban-card-name">${esc(l.name)}${demoChip(l)}</div>
               <div class="kanban-card-meta">
                 ${tempBadge(l.temp)}
               </div>
@@ -1606,7 +1650,7 @@ function renderKanban(wrapId, list) {
     }).join('')
   }</div>`;
 }
-function renderPipeline() { renderKanban('pipeline-wrap', leadsCache); }
+function renderPipeline() { syncDemoSwitches(); renderKanban('pipeline-wrap', demoFilter(leadsCache)); }
 
 /* ─────────────── LEAD DETAIL ─────────────── */
 async function openDetail(id) {
@@ -1616,7 +1660,8 @@ async function openDetail(id) {
   const canAct = (lead.owners||[]).some(o=>o.id===ME.id) || ME.isSuperadmin || ME.roles.includes('CRM Executive');
 
   $('det-title').innerHTML = esc(lead.name) +
-    (lead.matured ? ` <span class="badge" style="background:#50e8a022;color:#50e8a0;border:1px solid #50e8a055;font-size:11px;vertical-align:middle">💎 Matured</span>` : '');
+    (lead.matured ? ` <span class="badge" style="background:#50e8a022;color:#50e8a0;border:1px solid #50e8a055;font-size:11px;vertical-align:middle">💎 Matured</span>` : '') +
+    demoChip(lead) + (ME.isSuperadmin ? ' ' + demoBtn('lead', lead.id, lead.isDemo) : '');
   $('det-edit-btn').onclick      = () => { closeModal('mo-detail'); openLeadModal(lead); };
   $('det-del-btn').onclick       = () => deleteLead(id);
 
@@ -2007,13 +2052,15 @@ function renderDbTable() {
   fillTagFilter('fdb-tag', dbCache);
   fillCountryFilter('fdb-country', dbCache);
   const q = $('fdb-search').value.trim().toLowerCase(), tg = $('fdb-tag').value, em = $('fdb-email').value, co = $('fdb-country').value;
-  const list = dbCache.filter(r => {
+  syncDemoSwitches();
+  const base = demoFilter(dbCache);
+  const list = base.filter(r => {
     if (q && ![r.name, r.contact_person, r.email, r.industry, r.designation, r.country].some(v => (v||'').toLowerCase().includes(q))) return false;
     if (tg && !(r.tags||[]).includes(tg)) return false;
     if (co && (r.country||'') !== co) return false;
     return emailFilterOk(r, em);
   });
-  $('fdb-count').textContent = list.length === dbCache.length ? `${dbCache.length} records` : `${list.length} of ${dbCache.length} records`;
+  $('fdb-count').textContent = list.length === base.length ? `${base.length} records` : `${list.length} of ${base.length} records`;
   SHOWN.database = list.map(r => r.id);
   if (!list.length) {
     $('db-body').innerHTML = `<tr><td colspan="12"><div style="padding:24px">${emptyHTML('🔎','No records match your filters')}</div></td></tr>`;
@@ -2024,7 +2071,7 @@ function renderDbTable() {
     <tr onclick="editDbRec(${r.id})" title="Click to edit">
       ${selCell('database', r.id)}
       <td>
-        <div style="font-weight:600">${esc(r.name)}</div>
+        <div style="font-weight:600">${esc(r.name)}${demoChip(r)}</div>
         <div style="font-size:11px;color:var(--text3)">${esc(r.industry||'')}</div>
         ${contactBadges(r)}
       </td>
@@ -2041,6 +2088,7 @@ function renderDbTable() {
         <div style="display:flex;gap:5px;flex-wrap:wrap">
           <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();editDbRec(${r.id})">✏️ Edit</button>
           <button class="btn btn-success btn-xs"   onclick="event.stopPropagation();convertRec(${r.id})">⟳ Convert</button>
+          ${demoBtn('pool', r.id, r.isDemo)}
           <button class="btn btn-danger btn-xs"    onclick="event.stopPropagation();deleteRec(${r.id})">🗑️</button>
         </div>
       </td>
@@ -2406,20 +2454,22 @@ function renderDealsCurrencySummary(target, deals) {
 }
 
 function renderDeals() {
-  renderDealsCurrencySummary('deals-currency-summary', dealsCache);
-  if (!dealsCache.length) {
+  syncDemoSwitches();
+  const list = demoFilter(dealsCache);
+  renderDealsCurrencySummary('deals-currency-summary', list);
+  if (!list.length) {
     $('deals-body').innerHTML = `<tr><td colspan="9"><div style="padding:24px">${emptyHTML('💰','No deals yet — open a lead and create a deal')}</div></td></tr>`;
     SHOWN.deals = []; renderSelBar('deals');
     return;
   }
-  SHOWN.deals = dealsCache.map(d => d.id);
-  $('deals-body').innerHTML = dealsCache.map(d => {
+  SHOWN.deals = list.map(d => d.id);
+  $('deals-body').innerHTML = list.map(d => {
     const pay = (d.stage==='Invoiced' || d.stage==='Invoice Paid')
       ? `<div style="font-size:11px;color:var(--text2);margin-top:3px">${esc(d.payment_status)}${d.payment_status==='Partially Paid' ? ' · '+esc(fmtMoney(d.amount_paid,d.currency)) : ''}</div>`
       : '';
     return `<tr onclick="openDealDetail(${d.id})" style="cursor:pointer" title="Click for deal timeline">
       ${selCell('deals', d.id)}
-      <td style="font-weight:600" onclick="event.stopPropagation();openDetail(${d.lead_id})"><span style="color:#7fa2ff">${esc(d.lead_name)}</span></td>
+      <td style="font-weight:600" onclick="event.stopPropagation();openDetail(${d.lead_id})"><span style="color:#7fa2ff">${esc(d.lead_name)}</span>${demoChip(d)}</td>
       <td style="font-size:12px;color:var(--text2)">${esc(d.product||'—')}</td>
       <td style="font-weight:700">${esc(fmtMoney(d.value, d.currency))} <span style="font-size:10px;color:var(--text3)">${esc(d.currency)}</span></td>
       <td>${dealStageBadge(d.stage)}</td>
@@ -2429,6 +2479,7 @@ function renderDeals() {
       <td>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
           <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();editDeal(${d.id})">✏️ Edit</button>
+          ${demoBtn('deal', d.id, d.isDemo)}
           <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();deleteDeal(${d.id})">🗑️</button>
         </div>
       </td>
@@ -2549,7 +2600,7 @@ function openDealModalForLead(leadId) {
 async function openDealDetail(id) {
   const d = await api('GET', `/deals/${id}`);
   _dealDetailId = id;
-  $('deald-title').innerHTML = `${esc(fmtMoney(d.value,d.currency))} <span style="font-size:12px;color:var(--text3)">${esc(d.currency)}</span>`;
+  $('deald-title').innerHTML = `${esc(fmtMoney(d.value,d.currency))} <span style="font-size:12px;color:var(--text3)">${esc(d.currency)}</span>${demoChip(d)} ${demoBtn('deal', d.id, d.isDemo)}`;
   $('deald-edit-btn').onclick = () => openDealModal(d, null);
   $('deald-del-btn').onclick  = () => deleteDeal(id);
 
@@ -2680,11 +2731,12 @@ function todoRow(t, showOwner) {
   return `<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
     <input type="checkbox" ${t.done?'checked':''} ${canEdit?'':'disabled'} onchange="toggleTodo(${t.id},this.checked)" style="margin-top:3px;width:16px;height:16px;cursor:pointer;flex-shrink:0">
     <div style="flex:1;min-width:0">
-      <div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text3)':''}">${esc(t.title)}</div>
+      <div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text3)':''}">${esc(t.title)}${demoChip(t)}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">
         ${dueLabel(t)} ${prioChip(t.priority)} ${linkLead} ${linkDeal} ${owner}
       </div>
     </div>
+    ${demoBtn('task', t.id, t.isDemo)}
     ${canEdit?`<button class="btn btn-danger btn-xs" onclick="deleteTodo(${t.id})" style="flex-shrink:0">🗑️</button>`:''}
   </div>`;
 }
@@ -2717,7 +2769,8 @@ function renderTasks() {
   if (ls) ls.innerHTML = `<option value="">— none —</option>` + leadsCache.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
 
   const teamView = ME.isAdmin && sel && sel.value && sel.value !== 'mine';
-  const g = groupTodos(todosCache);
+  syncDemoSwitches();
+  const g = groupTodos(demoFilter(todosCache));
   const sec = (title, arr, color) => arr.length ? `
     <div class="card" style="margin-bottom:14px">
       <div class="card-header"><span style="color:${color}">●</span><div class="card-title">${title}</div><span style="margin-left:auto;font-size:12px;color:var(--text3)">${arr.length}</span></div>
@@ -2727,7 +2780,7 @@ function renderTasks() {
   let html = '';
   if (teamView) {
     const byUser = {};
-    todosCache.forEach(t => { (byUser[t.user_id] = byUser[t.user_id] || { name:t.user_name, ini:t.user_initials, items:[] }).items.push(t); });
+    demoFilter(todosCache).forEach(t => { (byUser[t.user_id] = byUser[t.user_id] || { name:t.user_name, ini:t.user_initials, items:[] }).items.push(t); });
     const ids = Object.keys(byUser);
     html = ids.length ? ids.map(uid => {
       const u = byUser[uid]; const open = u.items.filter(x => !x.done).length;
@@ -2994,7 +3047,7 @@ function clearRepDates() { $('rep-from').value=''; $('rep-to').value=''; renderR
 function dealsInRange() {
   const from = $('rep-from') ? $('rep-from').value : '';
   const to   = $('rep-to')   ? $('rep-to').value   : '';
-  return dealsCache.filter(d => {
+  return noDemo(dealsCache).filter(d => {
     const date = (d.deal_date || '').slice(0,10);
     if (from && date < from) return false;
     if (to   && date > to)   return false;
@@ -3003,7 +3056,7 @@ function dealsInRange() {
 }
 
 function renderReports() {
-  const ls = leadsCache;
+  const ls = noDemo(leadsCache);
   const bs = s => ls.filter(l=>l.status===s).length;
 
   // ── Closed amount by currency (date-filtered) ──

@@ -3,7 +3,7 @@
     {
       "name": "ceo_brief",
       "title": "CEO brief",
-      "description": "One-call business snapshot for a period: open pipeline by stage and currency, cash invoiced vs paid, new/converted/lost leads, deal wins and stage moves, open and overdue tasks, Database Pool growth, plus up to 10 items needing attention. Use this first for any \"how is the business doing\" question.",
+      "description": "One-call business snapshot for a period (demo records never counted): open pipeline by stage and currency, cash invoiced vs paid, new/converted/lost leads, deal wins and stage moves, open and overdue tasks, Database Pool growth, plus up to 10 items needing attention. Use this first for any \"how is the business doing\" question.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -68,6 +68,11 @@
             "maximum": 50,
             "default": 20,
             "description": "Maximum results per type"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
           }
         },
         "required": [
@@ -139,6 +144,11 @@
               "name"
             ],
             "default": "newest"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
           },
           "limit": {
             "type": "integer",
@@ -301,6 +311,11 @@
             ],
             "default": "newest"
           },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
@@ -447,6 +462,11 @@
               "stage_age"
             ],
             "default": "newest"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
           },
           "limit": {
             "type": "integer",
@@ -625,6 +645,11 @@
             ],
             "default": "due_date"
           },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
@@ -730,6 +755,11 @@
             "uniqueItems": true,
             "description": "Change types to include"
           },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
@@ -788,6 +818,11 @@
             "maxItems": 3,
             "uniqueItems": true,
             "description": "Lead temperatures to include; default Hot and Warm"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also include records tagged Demo (sample data from the old CRM); default false"
           },
           "limit": {
             "type": "integer",
@@ -992,6 +1027,7 @@
           }
         },
         "id": "number",
+        "is_demo": "boolean",
         "lead": {
           "id": "number",
           "name": "string"
@@ -1009,6 +1045,7 @@
             "done": "boolean",
             "due_date": "string",
             "id": "number",
+            "is_demo": "boolean",
             "title": "string"
           }
         },
@@ -1046,6 +1083,7 @@
         "deals": {
           "[]": {
             "id": "number",
+            "is_demo": "boolean",
             "stage": "string",
             "title": "string",
             "value": {
@@ -1059,6 +1097,7 @@
         "email_opt_out": "boolean",
         "id": "number",
         "industry": "string",
+        "is_demo": "boolean",
         "last_action": {
           "date": "string",
           "next_action": "string",
@@ -1104,6 +1143,7 @@
             "done": "boolean",
             "due_date": "string",
             "id": "number",
+            "is_demo": "boolean",
             "title": "string"
           }
         },
@@ -1127,6 +1167,7 @@
         "contact_person": "string",
         "converted_lead": {
           "id": "number",
+          "is_demo": "boolean",
           "name": "string",
           "status": "string"
         },
@@ -1139,6 +1180,7 @@
         "facebook_url": "string",
         "id": "number",
         "industry": "string",
+        "is_demo": "boolean",
         "linkedin_url": "string",
         "name": "string",
         "notes": "string",
@@ -1169,6 +1211,7 @@
             "days_in_stage": "number",
             "deal_date": "string",
             "id": "number",
+            "is_demo": "boolean",
             "lead": {
               "id": "number",
               "name": "string"
@@ -1210,6 +1253,7 @@
             "email_opt_out": "boolean",
             "id": "number",
             "industry": "string",
+            "is_demo": "boolean",
             "last_action": {
               "(nullable)": true,
               "date": "string",
@@ -1267,6 +1311,7 @@
             "facebook_url": "string",
             "id": "number",
             "industry": "string",
+            "is_demo": "boolean",
             "linkedin_url": "string",
             "name": "string",
             "phone": "string",
@@ -1309,6 +1354,7 @@
             "done": "boolean",
             "due_date": "null|string",
             "id": "number",
+            "is_demo": "boolean",
             "lead": {
               "(nullable)": true,
               "id": "number",
@@ -1436,6 +1482,7 @@
         "results": {
           "[]": {
             "id": "number",
+            "is_demo": "boolean",
             "matched_on": "string",
             "subtitle": "string",
             "title": "string",
@@ -1455,6 +1502,7 @@
           "[]": {
             "days_in_stage": "number",
             "id": "number",
+            "is_demo": "boolean",
             "lead": {
               "id": "number",
               "name": "string"
@@ -1471,6 +1519,7 @@
           "[]": {
             "days_idle": "number",
             "id": "number",
+            "is_demo": "boolean",
             "last_next_action": "string",
             "name": "string",
             "owners": {

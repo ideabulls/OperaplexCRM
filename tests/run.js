@@ -21,6 +21,7 @@ const { buildTemplate } = require('./helpers/db');
       '--experimental-test-coverage',
       '--test-coverage-include=lib/ai/**',
       '--test-coverage-include=routes/ai.js',
+      '--test-coverage-include=routes/demo.js',
       '--test-coverage-lines=85',
     );
     args.push('tests/unit/**/*.test.js', 'tests/integration/**/*.test.js');

@@ -33,7 +33,7 @@ async function signIn(base, qs, username, password = 'testpass') {
     method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: form({ username, password, return_to: '/oauth/authorize?' + qs }),
   });
-  return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0], html: r.status === 303 ? '' : await r.text() };
+  return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0], html: await r.text().then((t) => (r.status === 303 ? '' : t)) };
 }
 
 async function consentPage(base, qs, cookie) {

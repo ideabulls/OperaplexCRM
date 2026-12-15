@@ -43,7 +43,8 @@ async function hydrate(db, deal) {
   return {
     ...deal,
     lead_name: lead ? lead.name : '(deleted lead)',
-    owners: await fetchOwners(db, deal.lead_id)
+    owners: await fetchOwners(db, deal.lead_id),
+    isDemo: !!deal.is_demo
   };
 }
 

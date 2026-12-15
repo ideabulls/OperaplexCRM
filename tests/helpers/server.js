@@ -42,6 +42,9 @@ async function login(base, username, password = 'testpass') {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }),
   });
   if (!r.ok) throw new Error(`login ${username} failed: ${r.status}`);
+  // Read the whole body: express-session saves the session before it sends the
+  // last byte, so a request sent before then can find no session (401).
+  await r.text();
   const cookie = (r.headers.get('set-cookie') || '').split(';')[0];
   const api = async (method, path, body) => {
     const res = await fetch(base + path, {

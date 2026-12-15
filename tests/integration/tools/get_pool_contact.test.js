@@ -14,7 +14,7 @@ after(async () => { await app.stop(); });
 test('valid call: full contact with notes and the converted lead', async () => {
   const { data } = await ok({ id: 8 });
   assert.equal(data.name, 'Delta Logistics Pool');
-  assert.deepEqual(data.converted_lead, { id: 5, name: 'Delta Logistics', status: 'Converted' });
+  assert.deepEqual(data.converted_lead, { id: 5, name: 'Delta Logistics', status: 'Converted', is_demo: false });
   assert.equal(typeof data.notes, 'string');
 });
 

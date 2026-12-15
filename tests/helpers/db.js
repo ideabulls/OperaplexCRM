@@ -64,6 +64,23 @@ async function buildTemplate() {
   return files;
 }
 
+// An empty database (with Supabase's API roles) for migration tests that load
+// their own files. Returns { name, url, client(fn), drop }.
+async function createEmptyDb() {
+  const p = testServer();
+  const name = `crm_mig_${process.pid}_${crypto.randomBytes(3).toString('hex')}`;
+  await withClient(p.database, (c) => c.query(`CREATE DATABASE ${name}`));
+  return {
+    name,
+    url: urlFor(p, name),
+    client: (fn) => withClient(name, fn),
+    drop: () => withClient(p.database, async (c) => {
+      await c.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`, [name]);
+      await c.query(`DROP DATABASE IF EXISTS ${name}`);
+    }),
+  };
+}
+
 // A private copy of the template for one test file.
 async function createTestDb() {
   const p = testServer();
@@ -87,4 +104,4 @@ async function createTestDb() {
   };
 }
 
-module.exports = { testServer, buildTemplate, createTestDb, migrationFiles, TEMPLATE };
+module.exports = { testServer, buildTemplate, createTestDb, createEmptyDb, migrationFiles, MIGRATIONS, TEMPLATE };

@@ -64,3 +64,48 @@ specification and in `meta.contract`) in the same pull request and update
 the snapshot with `npm run test:update-snapshots`. The CEO brief snapshot
 (`tests/snapshots/ceo-brief-2026-12-15.json`) changes only when Phase 2
 tuning of the brief is approved.
+
+## Demo records (Phase 1.1 Section E, contract 1.1)
+
+Migration `0007_demo.sql` adds `is_demo` to leads, deals, tasks and the
+Database Pool, and tags the old Nexus sample records where both id and name
+match: leads 1-5, their deals (1-5) and tasks (1-9), and pool 1-3. Lead 6
+(Afroshine) and all users are untouched. Run `0007_demo_dryrun.sql` first: it
+lists what would be tagged and changes nothing.
+
+- A deal on a demo lead, and a task on a demo lead or deal, become demo when
+  created. Tagging or untagging a lead does the same to its deals and tasks.
+- AI tools: `list_pool_contacts`, `list_leads`, `list_deals`, `list_tasks`,
+  `search`, `stalled_items` and `recent_activity` leave demo out unless
+  `include_demo: true`. `ceo_brief`, `pipeline_summary`, `revenue_report` and
+  `team_overview` never count demo and refuse `include_demo`. `get_*` tools
+  still return a demo record by id. Every record carries `is_demo`.
+- App: lists show a grey "Demo" chip and a "Hide demo records" switch (on by
+  default, remembered per user in the browser) on All Leads, Deals, Pipeline,
+  Tasks and Database Pool. Dashboard and Reports totals never count demo.
+- `POST /api/demo/:type/:id {"isDemo": true|false}` (type lead, deal, task or
+  pool), Superadmin only, shown as "Mark as demo" / "Not demo". The change is
+  written to `audit_log`.
+
+Rollback (Supabase SQL Editor), if ever needed, then revert the PR:
+
+```sql
+begin;
+drop trigger if exists demo_follow_lead on leads_all;
+drop trigger if exists demo_inherit on deals_all;
+drop trigger if exists demo_inherit on todos_all;
+drop function if exists demo_follow_lead();
+drop function if exists demo_inherit();
+-- the views select *, so re-create them without the column
+drop view leads; drop view deals; drop view todos; drop view db_records;
+alter table leads_all drop column is_demo;
+alter table deals_all drop column is_demo;
+alter table todos_all drop column is_demo;
+alter table db_records_all drop column is_demo;
+create view leads with (security_invoker = true) as select * from leads_all where deleted_at is null;
+create view deals with (security_invoker = true) as select * from deals_all where deleted_at is null;
+create view todos with (security_invoker = true) as select * from todos_all where deleted_at is null;
+create view db_records with (security_invoker = true) as select * from db_records_all where deleted_at is null;
+revoke all on leads, deals, todos, db_records from anon, authenticated;
+commit;
+```

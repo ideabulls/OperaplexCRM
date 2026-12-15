@@ -2,7 +2,7 @@ const express = require('express');
 const { getDb } = require('../db');
 const authRouter = require('./auth');
 const { socialValues } = require('../lib/social');
-const { contactValues } = require('../lib/contact');
+const { contactValues, COUNTRY_SQL, countryValues } = require('../lib/contact');
 
 const router = express.Router();
 const requireAuth = authRouter.requireAuth;
@@ -23,6 +23,7 @@ const SELECT_COLS = `
   d.email_opt_out,
   d.consent_source,
   d.consent_date,
+  d.country,
   d.added_by,
   d.created_at,
   u.full_name AS added_by_name
@@ -30,8 +31,8 @@ const SELECT_COLS = `
 
 const INSERT_SQL = `INSERT INTO db_records
   (name, email, phone, industry, contact_person, designation, notes, added_by,
-   linkedin_url, x_url, facebook_url, tags, email_opt_out, consent_source, consent_date)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+   linkedin_url, x_url, facebook_url, tags, email_opt_out, consent_source, consent_date, country)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${COUNTRY_SQL})`;
 
 const str = (v) => (v == null ? '' : String(v)).trim();
 
@@ -39,6 +40,7 @@ function insertValues(r, userId) {
   return [
     str(r.name), str(r.email), str(r.phone), str(r.industry), str(r.contactPerson),
     str(r.designation), str(r.notes), userId, ...socialValues(r), ...contactValues(r),
+    ...countryValues(r.country, r.phone),
   ];
 }
 
@@ -55,6 +57,23 @@ router.get('/', requireAuth, async (req, res) => {
     res.json(rows);
   } catch (err) {
     console.error('GET /dbrecords error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/dbrecords/countries  — country names for the Country fields
+router.get('/countries', requireAuth, async (req, res) => {
+  try {
+    const db = await getDb();
+    const rows = await db.all2(
+      `SELECT country FROM dial_codes
+       UNION SELECT country FROM db_records WHERE country <> ''
+       UNION SELECT country FROM leads WHERE country <> ''
+       ORDER BY 1`
+    );
+    res.json(rows.map((r) => r.country));
+  } catch (err) {
+    console.error('GET /dbrecords/countries error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -139,7 +158,8 @@ router.put('/:id', requireAuth, async (req, res) => {
       `UPDATE db_records
        SET name = ?, email = ?, phone = ?, industry = ?, contact_person = ?, designation = ?, notes = ?,
            linkedin_url = ?, x_url = ?, facebook_url = ?,
-           tags = ?, email_opt_out = ?, consent_source = ?, consent_date = ?
+           tags = ?, email_opt_out = ?, consent_source = ?, consent_date = ?,
+           country = ${COUNTRY_SQL}
        WHERE id = ?`,
       [
         name,
@@ -151,6 +171,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         pick('notes', 'notes'),
         ...socialValues(b, existing),
         ...contactValues(b, existing),
+        ...countryValues(pick('country', 'country'), pick('phone', 'phone')),
         id
       ]
     );
@@ -203,8 +224,8 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
       `INSERT INTO leads
        (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at,
         linkedin_url, x_url, facebook_url, contact_person, designation, industry,
-        tags, email_opt_out, consent_source, consent_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        tags, email_opt_out, consent_source, consent_date, country)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${COUNTRY_SQL})`,
       [
         row.name,
         row.email || '',
@@ -226,7 +247,8 @@ router.post('/:id/convert', requireAuth, async (req, res) => {
         row.tags || [],
         !!row.email_opt_out,
         row.consent_source || '',
-        row.consent_date || null
+        row.consent_date || null,
+        ...countryValues(row.country, row.phone)
       ]
     );
 

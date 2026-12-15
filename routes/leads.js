@@ -2,7 +2,7 @@ const express = require('express');
 const { getDb } = require('../db');
 const authModule = require('./auth');
 const { socialValues } = require('../lib/social');
-const { contactValues } = require('../lib/contact');
+const { contactValues, COUNTRY_SQL, countryValues } = require('../lib/contact');
 
 const str = (v) => (v == null ? '' : String(v)).trim();
 
@@ -164,8 +164,8 @@ router.post('/', requireAuth, async (req, res) => {
     await db.exec2(
       `INSERT INTO leads
        (name, email, phone, source, temp, status, product, notes, created_by, created_at, updated_at, linkedin_url, x_url, facebook_url,
-        contact_person, designation, industry, tags, email_opt_out, consent_source, consent_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        contact_person, designation, industry, tags, email_opt_out, consent_source, consent_date, country)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${COUNTRY_SQL})`,
       [
         name.trim(),
         email.trim(),
@@ -182,7 +182,8 @@ router.post('/', requireAuth, async (req, res) => {
         str(req.body.contactPerson),
         str(req.body.designation),
         str(req.body.industry),
-        ...contactValues(req.body)
+        ...contactValues(req.body),
+        ...countryValues(req.body.country, phone)
       ]
     );
 
@@ -239,7 +240,8 @@ router.put('/:id', requireAuth, async (req, res) => {
        SET name = ?, email = ?, phone = ?, source = ?, temp = ?, status = ?, product = ?, notes = ?, updated_at = ?,
            linkedin_url = ?, x_url = ?, facebook_url = ?,
            contact_person = ?, designation = ?, industry = ?,
-           tags = ?, email_opt_out = ?, consent_source = ?, consent_date = ?
+           tags = ?, email_opt_out = ?, consent_source = ?, consent_date = ?,
+           country = ${COUNTRY_SQL}
        WHERE id = ?`,
       [
         next.name,
@@ -256,6 +258,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         str(body.designation ?? existing.designation),
         str(body.industry ?? existing.industry),
         ...contactValues(body, existing),
+        ...countryValues(body.country ?? existing.country, next.phone),
         id
       ]
     );

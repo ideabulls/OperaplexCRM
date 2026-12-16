@@ -73,6 +73,17 @@ function normalise(body, existing = {}) {
   return { value: isNaN(value) ? 0 : value, currency, stage, paymentStatus, amountPaid };
 }
 
+// Expected close date (migration 0011): 'YYYY-MM-DD', or '' / null to clear.
+// Returns undefined when the field was not sent, so the old value stays.
+function closeDate(body) {
+  if (!('expectedCloseDate' in body)) return undefined;
+  const v = body.expectedCloseDate;
+  if (v == null || v === '') return null;
+  const s = String(v).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s + 'T00:00:00Z')) || new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) !== s) return false;
+  return s;
+}
+
 function money(v, c) {
   return `${c} ${Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})}`;
 }
@@ -125,6 +136,8 @@ router.post('/', requireAuth, async (req, res) => {
 
     const n = normalise(req.body);
     if (!(n.value > 0)) return res.status(400).json({ error: 'Deal value must be greater than 0' });
+    const close = closeDate(req.body);
+    if (close === false) return res.status(400).json({ error: 'Expected close date must be a date like 2027-03-31' });
 
     const product = (req.body.product || lead.product || '').toString().trim();
     const title   = (req.body.title || '').toString().trim();
@@ -132,9 +145,9 @@ router.post('/', requireAuth, async (req, res) => {
     const now = new Date().toISOString();
 
     await db.exec2(
-      `INSERT INTO deals (lead_id, title, product, value, currency, stage, payment_status, amount_paid, deal_date, created_by, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [leadId, title, product, n.value, n.currency, n.stage, n.paymentStatus, n.amountPaid, dealDate, req.session.userId, now, now]
+      `INSERT INTO deals (lead_id, title, product, value, currency, stage, payment_status, amount_paid, deal_date, expected_close_date, created_by, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [leadId, title, product, n.value, n.currency, n.stage, n.paymentStatus, n.amountPaid, dealDate, close || null, req.session.userId, now, now]
     );
 
     const newId = db.insertId();
@@ -160,6 +173,9 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     const n = normalise(req.body, existing);
     if (!(n.value > 0)) return res.status(400).json({ error: 'Deal value must be greater than 0' });
+    let close = closeDate(req.body);
+    if (close === false) return res.status(400).json({ error: 'Expected close date must be a date like 2027-03-31' });
+    if (close === undefined) close = existing.expected_close_date || null;
 
     const product  = (req.body.product  ?? existing.product).toString().trim();
     const title    = (req.body.title    ?? existing.title).toString().trim();
@@ -167,9 +183,9 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     await db.exec2(
       `UPDATE deals
-       SET title = ?, product = ?, value = ?, currency = ?, stage = ?, payment_status = ?, amount_paid = ?, deal_date = ?, updated_at = ?
+       SET title = ?, product = ?, value = ?, currency = ?, stage = ?, payment_status = ?, amount_paid = ?, deal_date = ?, expected_close_date = ?, updated_at = ?
        WHERE id = ?`,
-      [title, product, n.value, n.currency, n.stage, n.paymentStatus, n.amountPaid, dealDate, new Date().toISOString(), id]
+      [title, product, n.value, n.currency, n.stage, n.paymentStatus, n.amountPaid, dealDate, close, new Date().toISOString(), id]
     );
 
     // Timeline events for meaningful changes
@@ -184,6 +200,10 @@ router.put('/:id', requireAuth, async (req, res) => {
     if (Number(existing.amount_paid) !== n.amountPaid || (existing.payment_status || '') !== n.paymentStatus) {
       const pct = n.value > 0 ? Math.round(n.amountPaid / n.value * 100) : 0;
       await logEvent(db, id, 'Payment', `Payment updated: collected ${money(n.amountPaid, n.currency)} — ${n.paymentStatus} (${pct}%)`, uid);
+    }
+    const before = existing.expected_close_date ? String(existing.expected_close_date).slice(0, 10) : null;
+    if (before !== close) {
+      await logEvent(db, id, 'Close date', close ? `Expected close date set: ${close}` : 'Expected close date cleared', uid);
     }
 
     res.json({ ok: true });

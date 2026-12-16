@@ -14,6 +14,8 @@ const V11 = ['ceo_brief', 'search', 'list_pool_contacts', 'get_pool_contact', 'l
 const SAMPLE = {
   whoami: {},
   data_quality_report: {},
+  trend_series: { metric: 'new_leads' },
+  funnel_report: { group_by: 'source' },
 };
 let app, tok;
 before(async () => {

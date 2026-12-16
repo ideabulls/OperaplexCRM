@@ -45,6 +45,114 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "trend_series",
+      "title": "Trend series",
+      "description": "How one number moves week by week (Monday to Sunday) or month by month, on Africa/Lagos days, oldest first. The last point is the current period so far (partial: true); compare whole periods before drawing conclusions. Metrics: new_pool (Admin or Superadmin only), new_leads, leads_converted, leads_lost, deals_created, deals_won, deals_lost, cash_collected (one series per currency, from increases in deals' amount paid recorded in the audit log), tasks_completed. owner_id narrows to one person's leads, deals and tasks (pool: contacts they added). Demo records are left out unless include_demo is true.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "new_pool",
+              "new_leads",
+              "leads_converted",
+              "leads_lost",
+              "deals_created",
+              "deals_won",
+              "deals_lost",
+              "cash_collected",
+              "tasks_completed"
+            ],
+            "description": "What to count"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ],
+            "default": "week",
+            "description": "week (Monday to Sunday) or month"
+          },
+          "periods": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 26,
+            "default": 8,
+            "description": "How many periods, including the current one: 1 to 26 weeks or 1 to 12 months"
+          },
+          "owner_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Only this person's records (others than yourself need an Admin or Superadmin connection)"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also count records tagged Demo; default false"
+          }
+        },
+        "required": [
+          "metric"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Trend series",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "funnel_report",
+      "title": "Funnel report",
+      "description": "How many records moved from the Database Pool to leads to deals to won in a period, and the conversion rate between each step (null when there is nothing to divide by). It counts what happened in the period (activity based), not one group followed over time, so a rate can pass 100%. Steps: pool_added (contacts added to the pool), pool_converted (pool contacts turned into leads), leads_created, leads_with_deal (leads that got a new deal), deals_won (deals that reached Invoice Paid). group_by splits it by lead source, country or owner (owner needs an Admin or Superadmin connection); pool steps fall under the source Database Conversion and under the person who added the contact. A lead with several owners counts once, under the owner with the lowest user id. Pool steps are null for connections that are not Admin or Superadmin. Demo records are left out unless include_demo is true.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "last_7_days",
+              "last_30_days",
+              "month_to_date",
+              "quarter_to_date",
+              "last_90_days"
+            ],
+            "default": "last_30_days",
+            "description": "Period (Africa/Lagos days)"
+          },
+          "group_by": {
+            "type": "string",
+            "enum": [
+              "none",
+              "source",
+              "country",
+              "owner"
+            ],
+            "default": "none",
+            "description": "Split by lead source, country or owner"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also count records tagged Demo; default false"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Funnel report",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "outputs": {
@@ -92,6 +200,87 @@
         },
         "trust": "string",
         "trust_note": "string"
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
+    "funnel_report": {
+      "data": {
+        "group_by": "string",
+        "groups": {
+          "[]": {
+            "counts": {
+              "deals_won": "number",
+              "leads_created": "number",
+              "leads_with_deal": "number",
+              "pool_added": "number",
+              "pool_converted": "number"
+            },
+            "key": "string",
+            "label": "string",
+            "rates": {
+              "[]": {
+                "from": "string",
+                "pct": "null|number",
+                "to": "string"
+              }
+            }
+          }
+        },
+        "note": "string",
+        "period": {
+          "from": "string",
+          "label": "string",
+          "to": "string"
+        },
+        "steps": {
+          "[]": "string"
+        },
+        "totals": {
+          "counts": {
+            "deals_won": "number",
+            "leads_created": "number",
+            "leads_with_deal": "number",
+            "pool_added": "number",
+            "pool_converted": "number"
+          },
+          "rates": {
+            "[]": {
+              "from": "string",
+              "pct": "number",
+              "to": "string"
+            }
+          }
+        }
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
+    "trend_series": {
+      "data": {
+        "from": "string",
+        "interval": "string",
+        "metric": "string",
+        "owner": "null",
+        "periods": "number",
+        "points": {
+          "[]": {
+            "partial": "boolean",
+            "period_end": "string",
+            "period_start": "string",
+            "value": "number"
+          }
+        },
+        "to": "string",
+        "today": "string",
+        "total": "number",
+        "unit": "string"
       },
       "meta": {
         "contract": "string",

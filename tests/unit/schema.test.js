@@ -108,7 +108,7 @@ test('unknown schema types pass the value through', () => {
 
 test('every tool input schema is accepted by the validator with no arguments or with its required ones', () => {
   const { TOOLS } = require('../../lib/ai/tools');
-  const sample = { query: 'kola', id: 1, since: '2026-12-01T00:00:00Z', from: '2026-12-01', to: '2026-12-15' };
+  const sample = { query: 'kola', id: 1, since: '2026-12-01T00:00:00Z', from: '2026-12-01', to: '2026-12-15', metric: 'new_leads' };
   for (const t of TOOLS) {
     const args = {};
     for (const k of t.inputSchema.required || []) args[k] = sample[k];

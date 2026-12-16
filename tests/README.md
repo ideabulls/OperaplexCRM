@@ -156,5 +156,6 @@ Registrations in tests come from random TEST-NET addresses (`tests/helpers/oauth
 | `integration/tools/receivables_ageing.test.js` | Fixture invoice, buckets add up to totals, partial payments, deal-date fallback, Lost/Quoted/overpaid excluded, largest-first order, currency and min_amount filters, demo, record access, non-admin visibility, invalid inputs |
 | `integration/tools/upcoming_commitments.test.js` | Grouping by person and date, overdue and no-date counts, undated next actions, inclusive window, done tasks excluded, owner filter, demo, record access, non-admin visibility, invalid inputs |
 | `integration/tools/ceo_brief_v12.test.js` | Headline rules, order, text and ids; repeatable; trend, receivables, upcoming and data_quality blocks; quiet period; demo and record access; non-admin view; server instruction line; contract 1.2 |
+| `integration/planning.test.js` | Migration 0011 defaults, targets and exchange rates saved, updated and removed, win chances, audit with the actor, invalid inputs, Superadmin-only changes, deal expected close date (create, keep, change, clear, timeline, bad dates), the Targets & rates screen |
 | `integration/contract-snapshot-v1.2.test.js` | Phase 2 tools' schemas and output shapes (`snapshots/tools-v1.2.json`); the 1.1 snapshot keeps covering the 14 original tools |
 

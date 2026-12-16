@@ -112,6 +112,11 @@ create view deals with (security_invoker = true) as select * from deals_all wher
 create view todos with (security_invoker = true) as select * from todos_all where deleted_at is null;
 create view db_records with (security_invoker = true) as select * from db_records_all where deleted_at is null;
 revoke all on leads, deals, todos, db_records from anon, authenticated;
+-- dropping the views also dropped their soft-delete triggers: put them back
+create trigger leads_soft_delete      instead of delete on leads      for each row execute function soft_delete_row('leads_all');
+create trigger db_records_soft_delete instead of delete on db_records for each row execute function soft_delete_row('db_records_all');
+create trigger deals_soft_delete      instead of delete on deals      for each row execute function soft_delete_row('deals_all');
+create trigger todos_soft_delete      instead of delete on todos      for each row execute function soft_delete_row('todos_all');
 commit;
 ```
 
@@ -222,4 +227,36 @@ Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same 
 - `data_quality`: trust, trust_note and the top 3 problems from `data_quality_report`; null for connections that are not Admin or Superadmin. The brief does not log the report's sample ids as record access.
 
 The server instructions gain: "When ceo_brief's data_quality.trust is not good, say so before giving any figures."
+
+## Phase 2B data (PR 5, migration 0011)
+
+Run `0011_planning.sql` in the Supabase SQL Editor after a backup and before
+merging, then `0011_planning_check.sql` (every line should say ok). It adds:
+
+| Addition | What it holds | Who keeps it | Where |
+|---|---|---|---|
+| `deals_all.expected_close_date` (date, optional) | When the deal should be paid | Whoever edits the deal | Deal form, "Expected Close Date"; changes are logged on the deal timeline as "Close date" |
+| `stage_probabilities` | Win chance per stage: Quoted 20, Negotiated 50, Invoiced 90, Invoice Paid 100, Lost 0 (%) | Superadmin | Targets & rates page |
+| `monthly_targets` | Month, metric (`revenue_usd`, `new_leads`, `conversions`), value | Superadmin | Targets & rates page |
+| `fx_rates` | Month, currency, units of that currency per 1 USD (USD itself needs no row) | Superadmin, once a month | Targets & rates page |
+
+All four are audited with the actor. API: `GET /api/planning` (anyone signed
+in), `PUT /api/planning/targets`, `PUT /api/planning/fx-rates`,
+`PUT /api/planning/stage-probabilities`, `DELETE /api/planning/targets/:id`,
+`DELETE /api/planning/fx-rates/:id` (Superadmin only). No AI tool reads these
+yet: `pipeline_forecast` and `targets_vs_actuals` come in PR 6.
+
+Rollback (Supabase SQL Editor), if ever needed, then revert the PR:
+
+```sql
+begin;
+drop table fx_rates, monthly_targets, stage_probabilities;
+-- the view selects *, so re-create it without the column, with its soft-delete trigger
+drop view deals;
+alter table deals_all drop column expected_close_date;
+create view deals with (security_invoker = true) as select * from deals_all where deleted_at is null;
+revoke all on deals from anon, authenticated;
+create trigger deals_soft_delete instead of delete on deals for each row execute function soft_delete_row('deals_all');
+commit;
+```
 

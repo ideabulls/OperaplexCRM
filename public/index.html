@@ -435,6 +435,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="nav-section" id="admin-section" style="display:none">Admin</div>
       <div class="nav-item" data-page="users" id="nav-users" style="display:none"><span class="nav-icon">⚙️</span><span>User Management</span></div>
       <div class="nav-item" data-page="aiapps" id="nav-aiapps" style="display:none"><span class="nav-icon">🤖</span><span>Connected AI apps</span></div>
+      <div class="nav-item" data-page="planning" id="nav-planning" style="display:none"><span class="nav-icon">🎯</span><span>Targets &amp; rates</span></div>
       <div class="nav-section">Analytics</div>
       <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span><span>Reports</span></div>
     </div>
@@ -744,6 +745,50 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       </div>
     </div>
 
+    <!-- ── TARGETS & RATES (Phase 2B) ── -->
+    <div class="page" id="page-planning">
+      <div class="section-header"><div class="section-title">Targets &amp; rates</div></div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px">The AI assistant uses these for forecasts and target tracking. Keep this month's targets and exchange rates up to date; a missing rate means no USD total, never a guess.</div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>🎯</span><div class="card-title">Monthly targets</div></div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Month</th><th>Target</th><th>Value</th><th>Updated</th><th></th></tr></thead>
+            <tbody id="pl-targets-body"></tbody>
+          </table>
+        </div>
+        <div class="pl-edit" style="display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;align-items:center">
+          <input type="month" id="pl-t-month" class="form-control" style="width:auto">
+          <select id="pl-t-metric" class="form-control" style="width:auto">
+            <option value="revenue_usd">Revenue (USD)</option><option value="new_leads">New leads</option><option value="conversions">Conversions</option>
+          </select>
+          <input type="number" id="pl-t-value" class="form-control" style="width:160px" min="0" step="any" placeholder="Target">
+          <button class="btn btn-primary btn-sm" onclick="savePlanTarget()">Save target</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><span>💱</span><div class="card-title">Exchange rates</div></div>
+        <div style="padding:12px 16px 0;font-size:13px;color:var(--text2)">How many units of the currency buy 1 USD in that month, for example NGN 1550.</div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Month</th><th>Currency</th><th>Per 1 USD</th><th>Updated</th><th></th></tr></thead>
+            <tbody id="pl-rates-body"></tbody>
+          </table>
+        </div>
+        <div class="pl-edit" style="display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;align-items:center">
+          <input type="month" id="pl-r-month" class="form-control" style="width:auto">
+          <input id="pl-r-currency" class="form-control" style="width:100px;text-transform:uppercase" maxlength="3" placeholder="NGN">
+          <input type="number" id="pl-r-rate" class="form-control" style="width:160px" min="0" step="any" placeholder="Per 1 USD">
+          <button class="btn btn-primary btn-sm" onclick="savePlanRate()">Save rate</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>📊</span><div class="card-title">Win chance per deal stage</div></div>
+        <div style="padding:12px 16px 0;font-size:13px;color:var(--text2)">Used only by the forecast: an open deal counts for its value times this chance.</div>
+        <div id="pl-stages" style="display:flex;gap:14px;padding:12px 16px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+
     <!-- ── REPORTS ── -->
     <div class="page" id="page-reports">
       <div class="section-header"><div class="section-title">Reports</div></div>
@@ -994,6 +1039,9 @@ textarea.form-control { resize: vertical; min-height: 80px; }
         </div>
         <div class="form-group"><label class="form-label">Deal Date</label>
           <input type="date" class="form-control" id="deal-date">
+        </div>
+        <div class="form-group"><label class="form-label">Expected Close Date</label>
+          <input type="date" class="form-control" id="deal-close-date">
         </div>
         <div class="form-group full" id="deal-pay-row" style="display:none">
           <label class="form-label">🧾 Invoice — Amount Collected</label>
@@ -1293,6 +1341,8 @@ function showApp() {
     $('admin-section').style.display = '';
     $('nav-aiapps').style.display = '';
   }
+  // Targets & rates: kept by the Superadmin
+  if (ME.isSuperadmin) $('nav-planning').style.display = '';
   // Export buttons only for people allowed to download
   document.querySelectorAll('.export-btn').forEach(b => { b.style.display = ME.canExport ? '' : 'none'; });
   // Load default page
@@ -1303,7 +1353,7 @@ function showApp() {
 const PAGE_TITLES = {
   dashboard:'Dashboard', tasks:'My Tasks', allleads:'All Leads', myleads:'My Leads',
   database:'Database Pool', deals:'Deals', pipeline:'Pipeline',
-  users:'User Management', reports:'Reports', aiapps:'Connected AI apps'
+  users:'User Management', reports:'Reports', aiapps:'Connected AI apps', planning:'Targets & rates'
 };
 // Programmatically switch to a page (used by buttons/links)
 function go(page) {
@@ -1337,6 +1387,7 @@ async function loadAndRender(page) {
   else if (page === 'users')     { await loadUsers(); renderUsersTable(); }
   else if (page === 'reports')   { await loadLeads(); await loadDeals(); renderReports(); }
   else if (page === 'aiapps')    { await renderAiApps(); }
+  else if (page === 'planning')  { await renderPlanning(); }
 }
 
 /* ─────────────── DEMO RECORDS ─────────────── */
@@ -2616,6 +2667,7 @@ function openDealModal(deal=null, lead=null) {
   delete $('deal-paid').dataset.touched;
   if (deal && Number(deal.amount_paid) > 0) $('deal-paid').dataset.touched = '1';
   $('deal-date').value     = (deal ? (deal.deal_date||'') : new Date().toISOString()).slice(0,10);
+  $('deal-close-date').value = deal && deal.expected_close_date ? String(deal.expected_close_date).slice(0,10) : '';
 
   updateDealFormVisibility();
   openModal('mo-deal');
@@ -2646,7 +2698,7 @@ async function openDealDetail(id) {
   const invoiced = (d.stage==='Invoiced' || d.stage==='Invoice Paid');
   const pct = d.value ? Math.round(d.amount_paid/d.value*100) : 0;
   const evs = d.events || [];
-  const icon = t => ({Created:'🎬', Stage:'🔀', Payment:'💵', Value:'✏️'}[t] || '📌');
+  const icon = t => ({Created:'🎬', Stage:'🔀', Payment:'💵', Value:'✏️', 'Close date':'📅'}[t] || '📌');
 
   $('deald-body').innerHTML = `
     <div class="card" style="margin-bottom:14px"><div class="card-body">
@@ -2656,6 +2708,7 @@ async function openDealDetail(id) {
         <div><div class="form-label">Value</div><div style="margin-top:4px;font-weight:700">${esc(fmtMoney(d.value,d.currency))} <span style="font-size:11px;color:var(--text3)">${esc(d.currency)}</span></div></div>
         <div><div class="form-label">Stage</div><div style="margin-top:6px">${dealStageBadge(d.stage)}</div></div>
         <div><div class="form-label">Deal Date</div><div style="margin-top:4px;color:var(--text2)">${fd(d.deal_date)}</div></div>
+        <div><div class="form-label">Expected Close</div><div style="margin-top:4px;color:var(--text2)">${d.expected_close_date ? fd(d.expected_close_date) : '—'}</div></div>
         <div><div class="form-label">Contributors</div><div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${(d.owners||[]).map(o=>av(o.initials,22,9)).join('') || '—'}</div></div>
         ${invoiced ? `<div style="grid-column:1/-1">
           <div class="form-label">🧾 Invoice Payment</div>
@@ -2710,7 +2763,8 @@ async function saveDeal() {
     stage: $('deal-stage').value,
     paymentStatus: dealPayStatusFromAmount(),
     amountPaid: parseFloat($('deal-paid').value) || 0,
-    dealDate: $('deal-date').value || new Date().toISOString().slice(0,10)
+    dealDate: $('deal-date').value || new Date().toISOString().slice(0,10),
+    expectedCloseDate: $('deal-close-date').value || ''
   };
   try {
     if (id) await api('PUT',  `/deals/${id}`, body);
@@ -3015,6 +3069,51 @@ async function unlockLogin(id) {
   try { await api('POST', `/users/${id}/unlock-login`); toast('Sign-in unlocked'); }
   catch (e) { toast(e.message, '⚠️'); }
   await loadUsers(); renderUsersTable();
+}
+/* Phase 2B: targets, exchange rates and win chances (Superadmin) */
+const PLAN_METRIC = { revenue_usd: 'Revenue (USD)', new_leads: 'New leads', conversions: 'Conversions' };
+const fmtMonth = (ym) => { const [y, m] = ym.split('-'); return new Date(Date.UTC(+y, +m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+async function renderPlanning() {
+  let p;
+  try { p = await api('GET', '/planning'); } catch (e) { toast(e.message, '⚠️'); return; }
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  if (!$('pl-t-month').value) $('pl-t-month').value = thisMonth;
+  if (!$('pl-r-month').value) $('pl-r-month').value = thisMonth;
+  document.querySelectorAll('#page-planning .pl-edit').forEach(el => { el.style.display = p.canEdit ? 'flex' : 'none'; });
+  const del = (kind, id) => p.canEdit ? `<button class="btn btn-danger btn-xs" onclick="deletePlan('${kind}', ${id})">Remove</button>` : '';
+  $('pl-targets-body').innerHTML = p.targets.length ? p.targets.map(t => `<tr>
+      <td>${esc(fmtMonth(t.month))}</td><td>${esc(PLAN_METRIC[t.metric] || t.metric)}</td>
+      <td>${t.metric === 'revenue_usd' ? esc(fmtMoney(t.value, 'USD')) + ' USD' : t.value}</td>
+      <td style="font-size:12px;color:var(--text3)">${fmtWhen(t.updatedAt)}${t.updatedBy ? ' · ' + esc(t.updatedBy) : ''}</td><td>${del('targets', t.id)}</td>
+    </tr>`).join('') : `<tr><td colspan="5">${emptyHTML('🎯', 'No targets yet')}</td></tr>`;
+  $('pl-rates-body').innerHTML = p.fxRates.length ? p.fxRates.map(r => `<tr>
+      <td>${esc(fmtMonth(r.month))}</td><td>${esc(r.currency)}</td><td>${r.unitsPerUsd.toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>
+      <td style="font-size:12px;color:var(--text3)">${fmtWhen(r.updatedAt)}${r.updatedBy ? ' · ' + esc(r.updatedBy) : ''}</td><td>${del('fx-rates', r.id)}</td>
+    </tr>`).join('') : `<tr><td colspan="5">${emptyHTML('💱', 'No exchange rates yet')}</td></tr>`;
+  $('pl-stages').innerHTML = p.stageProbabilities.map(s => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text3)">${esc(s.stage)}
+      <span style="display:flex;gap:4px;align-items:center"><input type="number" min="0" max="100" step="1" class="form-control" style="width:80px" value="${s.probabilityPct}" ${p.canEdit ? '' : 'disabled'}
+        onchange="saveStageChance('${esc(s.stage)}', this.value)"> %</span></label>`).join('');
+}
+async function savePlanTarget() {
+  try { await api('PUT', '/planning/targets', { month: $('pl-t-month').value, metric: $('pl-t-metric').value, value: $('pl-t-value').value }); toast('Target saved'); $('pl-t-value').value = ''; }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderPlanning();
+}
+async function savePlanRate() {
+  try { await api('PUT', '/planning/fx-rates', { month: $('pl-r-month').value, currency: $('pl-r-currency').value, unitsPerUsd: $('pl-r-rate').value }); toast('Rate saved'); $('pl-r-rate').value = ''; }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderPlanning();
+}
+async function saveStageChance(stage, pct) {
+  try { await api('PUT', '/planning/stage-probabilities', { stage, probabilityPct: pct }); toast(`Win chance for ${stage} saved`); }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderPlanning();
+}
+async function deletePlan(kind, id) {
+  if (!(await confirm2('This removes the entry. You can add it again later.', 'Remove?', '🗑️', 'Remove'))) return;
+  try { await api('DELETE', `/planning/${kind}/${id}`); toast('Removed'); }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderPlanning();
 }
 async function renderTrusted() {
   const list = await api('GET', '/ai/trusted-redirects').catch(() => []);

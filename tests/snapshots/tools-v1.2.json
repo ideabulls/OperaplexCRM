@@ -153,6 +153,75 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "receivables_ageing",
+      "title": "Receivables ageing",
+      "description": "Who owes us money, and for how long. Outstanding = value minus amount paid, for deals at Invoiced or Invoice Paid with a balance above 0 (Lost and earlier stages never count). Totals per currency (never added across currencies), split into 0-30, 31-60, 61-90 and over 90 days since the invoice date: the first move to Invoiced in the deal history, else the deal date. Also the 20 largest balances, the largest of each currency first, with client and days. Demo records are left out unless include_demo is true.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "patternMessage": "must be 3 uppercase letters, for example USD",
+            "description": "Only this currency (ISO 4217, for example NGN)"
+          },
+          "min_amount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Only balances of at least this amount"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also count records tagged Demo; default false"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Receivables ageing",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "upcoming_commitments",
+      "title": "Upcoming commitments",
+      "description": "What is due in the coming days, and for whom: open tasks due from today to today plus days (both included, Africa/Lagos dates), grouped by person and date. Overdue tasks are only counted, separately (use list_tasks with state overdue for the list). Each open lead's latest next action has no date in the CRM, so those are listed apart as undated, oldest action first. Admin or Superadmin connections see everyone unless owner_id is given; others see only their own. Demo records are left out unless include_demo is true.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 7,
+            "description": "How many days ahead, 1 to 30"
+          },
+          "owner_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Only this person (others than yourself need an Admin or Superadmin connection)"
+          },
+          "include_demo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also count records tagged Demo; default false"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Upcoming commitments",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "outputs": {
@@ -262,6 +331,73 @@
         "masked_matches": "number"
       }
     },
+    "receivables_ageing": {
+      "data": {
+        "bucket_days": {
+          "days_0_30": "string",
+          "days_31_60": "string",
+          "days_61_90": "string",
+          "days_over_90": "string"
+        },
+        "deals_owing": "number",
+        "filters": {
+          "currency": "null",
+          "min_amount": "null"
+        },
+        "largest": {
+          "[]": {
+            "amount_paid": {
+              "amount": "string",
+              "currency": "string"
+            },
+            "bucket": "string",
+            "client": {
+              "contact_flags": {
+                "[]": "empty"
+              },
+              "id": "number",
+              "name": "string"
+            },
+            "days": "number",
+            "id": "number",
+            "invoice_date": "string",
+            "invoice_date_source": "string",
+            "is_demo": "boolean",
+            "outstanding": {
+              "amount": "string",
+              "currency": "string"
+            },
+            "payment_status": "string",
+            "stage": "string",
+            "title": "string",
+            "value": {
+              "amount": "string",
+              "currency": "string"
+            }
+          }
+        },
+        "note": "string",
+        "today": "string",
+        "totals": {
+          "[]": {
+            "buckets": {
+              "days_0_30": "string",
+              "days_31_60": "string",
+              "days_61_90": "string",
+              "days_over_90": "string"
+            },
+            "currency": "string",
+            "deals": "number",
+            "outstanding": "string"
+          }
+        }
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
     "trend_series": {
       "data": {
         "from": "string",
@@ -281,6 +417,80 @@
         "today": "string",
         "total": "number",
         "unit": "string"
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
+    "upcoming_commitments": {
+      "data": {
+        "days": "number",
+        "note": "null",
+        "owner": "null",
+        "people": {
+          "[]": {
+            "dates": {
+              "[]": {
+                "date": "string",
+                "days_from_today": "number",
+                "tasks": {
+                  "[]": {
+                    "deal": {
+                      "id": "number",
+                      "title": "string"
+                    },
+                    "id": "number",
+                    "lead": "null",
+                    "priority": "string",
+                    "title": "string"
+                  }
+                }
+              }
+            },
+            "due": "number",
+            "no_due_date": "number",
+            "overdue": "number",
+            "person": {
+              "full_name": "string",
+              "id": "number",
+              "initials": "string"
+            }
+          }
+        },
+        "scope": "string",
+        "today": "string",
+        "totals": {
+          "due": "number",
+          "no_due_date": "number",
+          "overdue": "number",
+          "undated_next_actions": "number"
+        },
+        "truncated": "boolean",
+        "undated_next_actions": {
+          "[]": {
+            "days_since_action": "number",
+            "last_action_date": "string",
+            "lead": {
+              "contact_flags": {
+                "[]": "empty"
+              },
+              "id": "number",
+              "name": "string",
+              "temp": "string"
+            },
+            "next_action": "string",
+            "owners": {
+              "[]": {
+                "full_name": "string",
+                "id": "number",
+                "initials": "string"
+              }
+            }
+          }
+        },
+        "until": "string"
       },
       "meta": {
         "contract": "string",

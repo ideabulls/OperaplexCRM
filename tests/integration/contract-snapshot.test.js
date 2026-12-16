@@ -35,7 +35,8 @@ const SAMPLE = {
 
 test('tools/list matches the snapshot (names, descriptions, input schemas, annotations)', async () => {
   const r = await rpc(app.base, tok, 'tools/list', {});
-  const tools = r.body.result.tools;
+  // The 14 tools of contract 1.1. Phase 2 tools are in contract-snapshot-v1.2.test.js.
+  const tools = r.body.result.tools.filter((t) => t.name in SAMPLE);
   assert.deepEqual(tools.map((t) => t.name).sort(), Object.keys(SAMPLE).sort());
   matchSnapshot(FILE, tools, 'tools/list');
 });

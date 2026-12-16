@@ -13,6 +13,7 @@
 // port 6543) on Vercel. Never commit it.
 
 const { Pool, types } = require('pg');
+const actor = require('../lib/actor');
 
 types.setTypeParser(20, (v) => Number(v));                     // bigint ids
 types.setTypeParser(1700, (v) => Number(v));                   // numeric money
@@ -101,7 +102,7 @@ function makeHandle() {
   // SQLite quietly matched nothing for a NaN id (e.g. /api/todos/abc), giving a
   // 404; Postgres would raise an error. Sending NULL keeps the old behaviour.
   const clean = (params) => (params || []).map((p) => (typeof p === 'number' && Number.isNaN(p) ? null : p));
-  const q = async (sql, params) => getPool().query(translate(sql), clean(params));
+  const q = async (sql, params) => query(translate(sql), clean(params));
   return {
     async all2(sql, params) {
       return (await q(sql, params)).rows;
@@ -120,10 +121,34 @@ function makeHandle() {
   };
 }
 
+// C1: every INSERT, UPDATE or DELETE runs in a short transaction that first
+// tells the audit trigger who is acting (lib/actor.js). Reads are unchanged.
+// Without an actor (scripts, tests) the change is recorded as source "sql".
+const WRITE_RE = /^\s*(?:WITH\b[\s\S]*?\)\s*)?(INSERT|UPDATE|DELETE)\b/i;
+
+async function query(sql, params) {
+  const p = getPool();
+  const a = actor.current();
+  if (!a || !WRITE_RE.test(sql)) return p.query(sql, params);
+  const client = await p.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(actor.setSql(a));
+    const r = await client.query(sql, params);
+    await client.query('COMMIT');
+    return r;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // Same name the routes already import. A fresh handle per call keeps each
 // request's insertId separate.
 async function getDb() {
   return makeHandle();
 }
 
-module.exports = { getDb, getPool, translate, parseDatabaseUrl, describeDatabaseUrl };
+module.exports = { getDb, getPool, query, translate, parseDatabaseUrl, describeDatabaseUrl };

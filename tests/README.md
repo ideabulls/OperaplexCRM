@@ -122,3 +122,14 @@ brief's periods, so the unchanged CEO brief snapshot proves totals leave demo ou
 | `integration/log-masking.test.js` | D3: arguments stored masked for both connection types, request log page, masked error messages, error logs without request body |
 | `integration/optout.test.js` | D4: `contact_flags` in list, get, search and stalled_items; search subtitle; server instructions |
 | `integration/privacy-migration.test.js` | 0008 on made-up Phase 1 log rows (`fixtures/privacy-legacy.sql`): SQL detector = JavaScript detector on every case, re-run changes nothing, dry run changes nothing |
+
+## Audit (Phase 1.1 Section C)
+
+| File | Checks |
+|---|---|
+| `integration/audit-actor.test.js` | C1: app changes record the user and source `app`; SQL changes record `sql`; no actor leaks to a later SQL change; bad source falls back to `sql`; contacts switch audited, `last_used_at` not; `roles` audited; code reuse revoke is `system`; `recent_activity` shows `actor_source` |
+| `integration/record-access.test.js` | C2: get_lead with nested deals and tasks, lists record exactly their rows, connection and user stored, errors record nothing, Superadmin endpoints, 400 and 403 |
+| `integration/auth-events.test.js` | C3: every event in a full connection, username kept only for real users, consent denied, client rejected, refresh and reuse, code reuse, token_rejected once a minute, initialize and tools/list, contacts switch and revoke, Superadmin list and filter, secret scan |
+| `integration/audit-migration.test.js` | 0009 on a database at 0008: old rows untouched, check file all `ok`, API roles refused, fingerprint format, nightly retention script, documented rollback |
+| `unit/actor.test.js` | actor values cleaned before they reach SQL; scoped to the request |
+

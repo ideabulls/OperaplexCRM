@@ -66,10 +66,10 @@ test('the connection records when it was last used', async () => {
   assert.ok(row.last_used_at);
 });
 
-test('the user agent is stored as the client', async () => {
+test('the registered app name (not the user agent) is stored as the client', async () => {
   await fetch(app.base + '/mcp', {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.access_token, 'user-agent': 'Claude-User' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ceo_brief', arguments: {} } }),
   });
-  assert.equal((await lastLog()).client, 'Claude-User');
+  assert.equal((await lastLog()).client, 'Test AI');
 });

@@ -18,7 +18,8 @@ permissions:
 
 # The clean-up step below is the only database write this workflow makes:
 # it deletes AI log rows (ai_requests, ai_record_access, ai_auth_events)
-# older than 365 days, and runs only after the backup has been saved.
+# older than 365 days, and sign-in attempts (auth_attempts) older than 30
+# days. It runs only after the backup has been saved.
 
 jobs:
   backup:
@@ -50,7 +51,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Delete AI log rows older than 365 days
+      - name: Delete old AI log rows and sign-in attempts
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |

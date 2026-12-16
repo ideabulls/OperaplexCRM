@@ -133,3 +133,14 @@ brief's periods, so the unchanged CEO brief snapshot proves totals leave demo ou
 | `integration/audit-migration.test.js` | 0009 on a database at 0008: old rows untouched, check file all `ok`, API roles refused, fingerprint format, nightly retention script, documented rollback |
 | `unit/actor.test.js` | actor values cleaned before they reach SQL; scoped to the request |
 
+## OAuth hardening (Phase 1.1 Section B)
+
+| File | Checks |
+|---|---|
+| `integration/trusted-redirects.test.js` | B1: Claude seed, trusted and untrusted registration, localhost outside test mode, 21st registration 429, Allow page host, Superadmin list/add/remove with audit and events, removal stops sign-in but not refresh, 403 for others |
+| `integration/headers.test.js` | B2: framing headers on pages, API, OAuth, MCP and 404; OAuth extra headers; `vercel.json`; Chromium blocks the framed Allow page |
+| `integration/throttle.test.js` | B3: 6th failure locked, lock ends after 15 minutes, success resets, unknown = real, IP rule, new session id, Locked badge and unlock, AI sign-in page with `login_locked`, change-password, no typed usernames stored |
+| `integration/hardening-migration.test.js` | 0010 on a database at 0009: dry run, backfill of trusted apps, check file, constraints, documented rollback |
+
+Registrations in tests come from random TEST-NET addresses (`tests/helpers/oauth.js`), and `tests/fixtures/trusted.sql` trusts the made-up test app's address in the test database only.
+

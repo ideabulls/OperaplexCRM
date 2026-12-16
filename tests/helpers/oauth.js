@@ -12,9 +12,13 @@ function pkce() {
   return { verifier, challenge };
 }
 
-async function register(base, body = {}) {
+// Each registration comes from its own made-up address (TEST-NET, RFC 5737),
+// so the 20-per-hour limit (B1) only bites in the test that is about it.
+const randomIp = () => `192.0.2.${1 + crypto.randomInt(254)}`;
+
+async function register(base, body = {}, ip = randomIp()) {
   const r = await fetch(base + '/oauth/register', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ client_name: 'Test AI', redirect_uris: [REDIRECT], ...body }),
   });
   return { status: r.status, body: await r.json() };

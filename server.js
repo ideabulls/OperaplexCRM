@@ -25,6 +25,8 @@ if (isProd && !process.env.SESSION_SECRET) {
 }
 
 app.set('trust proxy', 1); // Vercel terminates HTTPS in front of the app
+// B2: framing protection on every response (static files on Vercel: vercel.json).
+app.use(require('./lib/security-headers').securityHeaders);
 // The MCP endpoint parses its own (smaller) bodies; everything else gets JSON
 // up to 5 MB (CSV imports) and HTML-form bodies (the AI sign-in pages).
 const jsonBody = express.json({ limit: '5mb' });
@@ -108,6 +110,10 @@ app.use(aiMcp.router);
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+// Our own 404, so the framing headers (B2) stay on it too (Express's default
+// replaces the Content-Security-Policy).
+app.use((req, res) => res.status(404).type('text').send('Not found'));
 
 module.exports = app;
 

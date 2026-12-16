@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../db');
 const authModule = require('./auth');
+const throttle = require('../lib/throttle');
 
 const router = express.Router();
 const requireAuth = authModule.requireAuth;
@@ -50,6 +51,10 @@ router.get('/', requireAuth, async (req, res) => {
         FROM users
         ORDER BY created_at DESC, id DESC
       `)).map(u => mapUser(db, u)));
+      // B3: the Superadmin sees who is locked out of sign-in.
+      if ((req.session.roles || []).includes('Superadmin')) {
+        for (const u of users) u.loginLockedMinutes = await throttle.userLockedMinutes(u.username);
+      }
 
       return res.json(users);
     }
@@ -279,6 +284,21 @@ router.delete('/:id', requireAuth, async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     console.error('DELETE /users/:id error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/users/:id/unlock-login — Superadmin: clear a sign-in lock (B3)
+router.post('/:id/unlock-login', requireAuth, async (req, res) => {
+  if (!(req.session.roles || []).includes('Superadmin')) return res.status(403).json({ error: 'Only the Superadmin can unlock sign-in' });
+  try {
+    const db = await getDb();
+    const u = await db.get2('SELECT username FROM users WHERE id = ?', [Number(req.params.id)]);
+    if (!u) return res.status(404).json({ error: 'User not found' });
+    await throttle.unlock(u.username);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Unlock login error:', err.code || err.message);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

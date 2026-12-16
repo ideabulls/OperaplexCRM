@@ -37,6 +37,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Install Chromium for the framing test (B2)
+        run: npx playwright install --with-deps chromium
       - name: Run tests with the coverage gate (85% of lines in lib/ai and routes/ai.js)
         shell: bash
         run: npm test 2>&1 | tee test-output.txt

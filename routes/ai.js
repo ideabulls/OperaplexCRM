@@ -7,6 +7,7 @@
 //   GET  /api/ai/requests/:requestId      one request and the records it returned — Superadmin only
 //   GET  /api/ai/record-access            ?entity=lead&id=6 — which AI requests returned a record — Superadmin only
 //   GET  /api/ai/auth-events              ?event=&limit= — sign-in and connection events — Superadmin only
+//   GET/POST/DELETE /api/ai/trusted-redirects  approved AI app return addresses — Superadmin only
 
 const express = require('express');
 const { getPool, query } = require('../db');
@@ -14,6 +15,7 @@ const { requireAuth } = require('./auth');
 const oauth = require('../lib/ai/oauth');
 const pii = require('../lib/ai/pii');
 const { authEvent, EVENTS } = require('../lib/ai/authlog');
+const trusted = require('../lib/ai/trusted');
 
 const router = express.Router();
 const q = async (sql, params) => (await query(sql, params)).rows;
@@ -151,6 +153,54 @@ router.get('/auth-events', requireAuth, async (req, res) => {
     })));
   } catch (err) {
     pii.logError('GET /ai/auth-events error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ---- B1: trusted app addresses ------------------------------------------------
+
+const superOnly = (req, res) => (isSuper(req) ? false : (res.status(403).json({ error: 'Only the Superadmin can manage trusted app addresses' }), true));
+
+router.get('/trusted-redirects', requireAuth, async (req, res) => {
+  if (superOnly(req, res)) return;
+  try {
+    const rows = await q(
+      `SELECT t.id, t.redirect_uri, t.label, t.added_at, u.full_name
+       FROM ai_trusted_redirects t LEFT JOIN users u ON u.id = t.added_by
+       WHERE t.removed_at IS NULL ORDER BY t.added_at, t.id`);
+    res.json(rows.map((r) => ({ id: r.id, redirectUri: r.redirect_uri, label: r.label, addedAt: r.added_at, addedBy: r.full_name || 'Built in' })));
+  } catch (err) {
+    pii.logError('GET /ai/trusted-redirects error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/trusted-redirects', requireAuth, async (req, res) => {
+  if (superOnly(req, res)) return;
+  const uri = String((req.body || {}).redirect_uri || '').trim();
+  const label = String((req.body || {}).label || '').trim().slice(0, 60);
+  if (!trusted.validNew(uri)) return res.status(400).json({ error: 'Enter one exact https address, without * ? or #' });
+  try {
+    const dup = (await q('SELECT id FROM ai_trusted_redirects WHERE redirect_uri = $1 AND removed_at IS NULL', [uri]))[0];
+    if (dup) return res.status(409).json({ error: 'This address is already trusted' });
+    const r = (await q('INSERT INTO ai_trusted_redirects (redirect_uri, label, added_by) VALUES ($1, $2, $3) RETURNING id', [uri, label, req.session.userId]))[0];
+    await authEvent(req, 'trusted_redirect_added', { userId: req.session.userId, detail: { host: new URL(uri).host, label } });
+    res.status(201).json({ id: r.id });
+  } catch (err) {
+    pii.logError('POST /ai/trusted-redirects error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.delete('/trusted-redirects/:id', requireAuth, async (req, res) => {
+  if (superOnly(req, res)) return;
+  try {
+    const r = (await q('UPDATE ai_trusted_redirects SET removed_at = now() WHERE id = $1 AND removed_at IS NULL RETURNING redirect_uri, label', [Number(req.params.id)]))[0];
+    if (!r) return res.status(404).json({ error: 'Address not found' });
+    await authEvent(req, 'trusted_redirect_removed', { userId: req.session.userId, detail: { host: new URL(r.redirect_uri).host, label: r.label } });
+    res.json({ ok: true });
+  } catch (err) {
+    pii.logError('DELETE /ai/trusted-redirects error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

@@ -699,6 +699,21 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           </table>
         </div>
       </div>
+      <div class="card" id="ai-trusted-card" style="display:none;margin-bottom:14px">
+        <div class="card-header"><span>🔒</span><div class="card-title">Trusted app addresses</div></div>
+        <div style="padding:12px 16px;font-size:13px;color:var(--text2)">Only AI apps that return to one of these exact addresses can connect. Add Imperium's or ChatGPT's address here when you are ready.</div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Address</th><th>Label</th><th>Added by</th><th>Added</th><th></th></tr></thead>
+            <tbody id="ai-trusted-body"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap">
+          <input id="ai-trusted-uri" class="form-control" style="flex:2;min-width:240px" placeholder="https://example.com/oauth/callback">
+          <input id="ai-trusted-label" class="form-control" style="flex:1;min-width:120px" placeholder="Label, e.g. Imperium" maxlength="60">
+          <button class="btn btn-primary btn-sm" onclick="addTrusted()">Add</button>
+        </div>
+      </div>
       <div class="card" id="ai-log-card" style="display:none">
         <div class="card-header"><span>📜</span><div class="card-title">AI request log (latest 200)</div></div>
         <div style="overflow-x:auto">
@@ -2932,7 +2947,8 @@ async function renderAiApps() {
     </tr>`).join('') : `<tr><td colspan="8">${emptyHTML('🤖', 'No AI apps connected yet')}</td></tr>`;
   $('ai-log-card').style.display = info.isSuperadmin ? '' : 'none';
   $('ai-events-card').style.display = info.isSuperadmin ? '' : 'none';
-  if (info.isSuperadmin) renderAiEvents();
+  $('ai-trusted-card').style.display = info.isSuperadmin ? '' : 'none';
+  if (info.isSuperadmin) { renderAiEvents(); renderTrusted(); }
   if (info.isSuperadmin) {
     const log = await api('GET', '/ai/requests').catch(() => []);
     $('ai-log-body').innerHTML = log.length ? log.map(l => `<tr style="cursor:pointer" title="Click to see which records this request returned" onclick="toggleAiLogRow(this, '${esc(l.requestId)}')">
@@ -2995,6 +3011,31 @@ async function revokeAi(id) {
   renderAiApps();
 }
 
+async function unlockLogin(id) {
+  try { await api('POST', `/users/${id}/unlock-login`); toast('Sign-in unlocked'); }
+  catch (e) { toast(e.message, '⚠️'); }
+  await loadUsers(); renderUsersTable();
+}
+async function renderTrusted() {
+  const list = await api('GET', '/ai/trusted-redirects').catch(() => []);
+  $('ai-trusted-body').innerHTML = list.length ? list.map(t => `<tr>
+      <td style="font-family:monospace;font-size:12px">${esc(t.redirectUri)}</td><td>${esc(t.label)}</td><td>${esc(t.addedBy)}</td>
+      <td style="white-space:nowrap">${fmtWhen(t.addedAt)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeTrusted(${t.id})">Remove</button></td>
+    </tr>`).join('') : `<tr><td colspan="5">${emptyHTML('🔒', 'No trusted addresses: no AI app can connect')}</td></tr>`;
+}
+async function addTrusted() {
+  const uri = $('ai-trusted-uri').value.trim(), label = $('ai-trusted-label').value.trim();
+  try { await api('POST', '/ai/trusted-redirects', { redirect_uri: uri, label }); toast('Address trusted'); $('ai-trusted-uri').value = ''; $('ai-trusted-label').value = ''; }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderTrusted();
+}
+async function removeTrusted(id) {
+  if (!(await confirm2('AI apps using this address can no longer connect. Existing connections keep working until you disconnect them.', 'Remove trusted address?', '🔒', 'Remove'))) return;
+  try { await api('DELETE', '/ai/trusted-redirects/' + id); toast('Address removed'); }
+  catch (e) { toast(e.message, '⚠️'); }
+  renderTrusted();
+}
 function renderUsersTable() {
   if (!ALL_USERS.length) {
     $('users-body').innerHTML = `<tr><td colspan="7"><div style="padding:24px">${emptyHTML('👥','No users found')}</div></td></tr>`;
@@ -3022,12 +3063,14 @@ function renderUsersTable() {
         <div class="user-status">
           <span class="status-dot ${u.isActive?'dot-on':'dot-off'}"></span>
           <span style="font-size:12px;color:var(--text2)">${u.isActive?'Active':'Inactive'}</span>
+          ${u.loginLockedMinutes ? `<span class="badge" style="background:#ff6b8122;color:#ff6b81;border:1px solid #ff6b8155;font-size:11px;margin-left:6px" title="Too many wrong passwords; unlocks by itself in ${u.loginLockedMinutes} min">Locked</span>` : ''}
         </div>
       </td>
       <td style="font-size:12px;color:var(--text3)">${fd(u.createdAt)}</td>
       <td>
         <div style="display:flex;gap:6px">
           <button class="btn btn-secondary btn-xs" onclick="openUserModal(${u.id})">✏️ Edit</button>
+          ${u.loginLockedMinutes ? `<button class="btn btn-secondary btn-xs" onclick="unlockLogin(${u.id})">🔓 Unlock sign-in</button>` : ''}
           <button class="btn btn-danger btn-xs"    onclick="deleteUser(${u.id},'${esc(u.fullName)}')">🗑️ Delete</button>
         </div>
       </td>

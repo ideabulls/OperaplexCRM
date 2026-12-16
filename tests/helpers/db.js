@@ -60,6 +60,7 @@ async function buildTemplate() {
   await withClient(TEMPLATE, async (c) => {
     for (const f of files) await c.query(fs.readFileSync(path.join(MIGRATIONS, f), 'utf8'));
     await c.query(fs.readFileSync(SEED, 'utf8'));
+    await c.query(fs.readFileSync(path.join(path.dirname(SEED), 'trusted.sql'), 'utf8'));
   });
   return files;
 }

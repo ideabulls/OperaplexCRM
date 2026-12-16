@@ -74,11 +74,13 @@ test('a token fingerprint must be 8 hex characters', async () => {
   });
 });
 
-test('the nightly retention script deletes only AI log rows older than 365 days', async () => {
+test('the nightly retention script deletes only AI log rows older than 365 days and attempts older than 30', async () => {
   const db = await dbAt0008();
   await db.client(async (c) => {
     await c.query(read('0009_audit.sql'));
+    await c.query(read('0010_oauth_hardening.sql')); // the script also cleans auth_attempts
     await c.query(`
+      INSERT INTO auth_attempts (at, surface, success) VALUES (now() - interval '31 days', 'app', false), (now() - interval '29 days', 'app', false);
       INSERT INTO ai_requests (request_id, at, tool, outcome) VALUES
         ('req_old', now() - interval '366 days', 'ceo_brief', 'ok'), ('req_new', now() - interval '364 days', 'ceo_brief', 'ok');
       INSERT INTO ai_record_access (at, request_id, entity, entity_id) VALUES
@@ -87,7 +89,7 @@ test('the nightly retention script deletes only AI log rows older than 365 days'
     const auditBefore = (await c.query('SELECT count(*)::int n FROM audit_log')).rows[0].n;
     const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'ai-log-retention.sql'), 'utf8');
     const res = [].concat(await c.query(sql)).find((r) => r.rows && r.rows[0] && 'ai_requests_deleted' in r.rows[0]).rows[0];
-    assert.deepEqual([res.ai_requests_deleted, res.ai_record_access_deleted, res.ai_auth_events_deleted].map(Number), [1, 1, 1]);
+    assert.deepEqual([res.ai_requests_deleted, res.ai_record_access_deleted, res.ai_auth_events_deleted, res.auth_attempts_deleted].map(Number), [1, 1, 1, 1]);
     const left = (await c.query(`SELECT (SELECT count(*) FROM ai_requests)::int r, (SELECT count(*) FROM ai_record_access)::int a, (SELECT count(*) FROM ai_auth_events)::int e`)).rows[0];
     assert.deepEqual([left.r, left.a, left.e], [1, 1, 1]);
     assert.equal((await c.query('SELECT count(*)::int n FROM audit_log')).rows[0].n, auditBefore, 'no CRM data touched');

@@ -1,6 +1,8 @@
 // A4: CEO brief regression. With today fixed at 2026-12-15 (Africa/Lagos) and
 // the fixed fixture, ceo_brief must give exactly the recorded answer for each
 // period. The snapshot changes only when Phase 2 tuning is approved.
+// Contract 1.2 (Phase 2 PR 4) adds five blocks: the 1.1 fields must still match
+// the old snapshot field for field, and the new blocks have their own.
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,6 +12,8 @@ const { matchSnapshot } = require('../helpers/snapshot');
 const { TEST_TODAY } = require('../helpers/server');
 
 const FILE = 'ceo-brief-2026-12-15.json';
+const FILE_V12 = 'ceo-brief-v1.2-2026-12-15.json';
+const { BRIEF_V12_KEYS } = require('../../lib/ai/tools');
 let app, tok;
 before(async () => { app = await setup(); tok = (await app.conn('test_super')).access_token; });
 after(async () => { await app.stop(); });
@@ -23,7 +27,11 @@ for (const period of ['last_7_days', 'last_30_days', 'month_to_date', 'quarter_t
   test(`ceo_brief ${period} matches the recorded answer`, async () => {
     const r = await expectOk(app.base, tok, 'ceo_brief', { period, compare: true });
     assert.equal(r.data.period.to, '2026-12-15');
-    matchSnapshot(FILE, r.data, period);
+    const v11 = { ...r.data };
+    const v12 = {};
+    for (const k of BRIEF_V12_KEYS) { v12[k] = v11[k]; delete v11[k]; }
+    matchSnapshot(FILE, v11, period);
+    matchSnapshot(FILE_V12, v12, period);
   });
 }
 

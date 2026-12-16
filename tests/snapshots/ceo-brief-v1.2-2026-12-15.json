@@ -1,0 +1,786 @@
+{
+  "last_7_days": {
+    "headlines": [
+      {
+        "kind": "data_quality",
+        "text": "Data quality is poor, so treat the figures with care. 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+        "ids": []
+      },
+      {
+        "kind": "biggest_change",
+        "text": "New leads rose from 0 to 3 compared with the previous 7 days.",
+        "ids": []
+      },
+      {
+        "kind": "oldest_receivable",
+        "text": "EUR 8,000.00 is still owed on Clinic equipment (Nairobi Clinics), 5 days after invoicing.",
+        "ids": [
+          {
+            "entity": "deal",
+            "id": 3
+          }
+        ]
+      },
+      {
+        "kind": "hot_lead_quiet",
+        "text": "Hot lead Lagos Agro Coop has had no action for 10 days.",
+        "ids": [
+          {
+            "entity": "lead",
+            "id": 2
+          }
+        ]
+      },
+      {
+        "kind": "overdue_tasks",
+        "text": "3 tasks are overdue; the oldest is 15 days late.",
+        "ids": [
+          {
+            "entity": "task",
+            "id": 6
+          },
+          {
+            "entity": "task",
+            "id": 5
+          },
+          {
+            "entity": "task",
+            "id": 1
+          }
+        ]
+      }
+    ],
+    "trend": {
+      "interval": "week",
+      "weeks": 8,
+      "from": "2026-10-26",
+      "to": "2026-12-20",
+      "new_leads": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 3,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "deals_won": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 2,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "cash_collected": []
+    },
+    "receivables": {
+      "deals_owing": 1,
+      "by_currency": [
+        {
+          "currency": "EUR",
+          "outstanding": "8000.00",
+          "over_90_days": "0.00"
+        }
+      ]
+    },
+    "upcoming": {
+      "days": 7,
+      "until": "2026-12-22",
+      "due": 1,
+      "overdue": 3,
+      "tasks": [
+        {
+          "id": 2,
+          "title": "Send the solar quote",
+          "due_date": "2026-12-17",
+          "assignee": {
+            "id": 4,
+            "full_name": "Chidi Eze",
+            "initials": "CE"
+          },
+          "priority": "Normal"
+        }
+      ]
+    },
+    "data_quality": {
+      "trust": "poor",
+      "trust_note": "Poor: 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+      "top_problems": [
+        {
+          "key": "leads_no_next_action",
+          "label": "Open leads with no next action",
+          "count": 2,
+          "rate_pct": 50
+        },
+        {
+          "key": "leads_stale",
+          "label": "Open leads with no action for 30 days",
+          "count": 1,
+          "rate_pct": 25
+        },
+        {
+          "key": "leads_no_owner",
+          "label": "Leads with no owner",
+          "count": 1,
+          "rate_pct": 14.3
+        }
+      ]
+    }
+  },
+  "last_30_days": {
+    "headlines": [
+      {
+        "kind": "data_quality",
+        "text": "Data quality is poor, so treat the figures with care. 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+        "ids": []
+      },
+      {
+        "kind": "biggest_change",
+        "text": "Contacts added to the Database Pool rose from 2 to 8 compared with the previous 30 days.",
+        "ids": []
+      },
+      {
+        "kind": "oldest_receivable",
+        "text": "EUR 8,000.00 is still owed on Clinic equipment (Nairobi Clinics), 5 days after invoicing.",
+        "ids": [
+          {
+            "entity": "deal",
+            "id": 3
+          }
+        ]
+      },
+      {
+        "kind": "hot_lead_quiet",
+        "text": "Hot lead Lagos Agro Coop has had no action for 10 days.",
+        "ids": [
+          {
+            "entity": "lead",
+            "id": 2
+          }
+        ]
+      },
+      {
+        "kind": "overdue_tasks",
+        "text": "3 tasks are overdue; the oldest is 15 days late.",
+        "ids": [
+          {
+            "entity": "task",
+            "id": 6
+          },
+          {
+            "entity": "task",
+            "id": 5
+          },
+          {
+            "entity": "task",
+            "id": 1
+          }
+        ]
+      }
+    ],
+    "trend": {
+      "interval": "week",
+      "weeks": 8,
+      "from": "2026-10-26",
+      "to": "2026-12-20",
+      "new_leads": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 3,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "deals_won": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 2,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "cash_collected": []
+    },
+    "receivables": {
+      "deals_owing": 1,
+      "by_currency": [
+        {
+          "currency": "EUR",
+          "outstanding": "8000.00",
+          "over_90_days": "0.00"
+        }
+      ]
+    },
+    "upcoming": {
+      "days": 7,
+      "until": "2026-12-22",
+      "due": 1,
+      "overdue": 3,
+      "tasks": [
+        {
+          "id": 2,
+          "title": "Send the solar quote",
+          "due_date": "2026-12-17",
+          "assignee": {
+            "id": 4,
+            "full_name": "Chidi Eze",
+            "initials": "CE"
+          },
+          "priority": "Normal"
+        }
+      ]
+    },
+    "data_quality": {
+      "trust": "poor",
+      "trust_note": "Poor: 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+      "top_problems": [
+        {
+          "key": "leads_no_next_action",
+          "label": "Open leads with no next action",
+          "count": 2,
+          "rate_pct": 50
+        },
+        {
+          "key": "leads_stale",
+          "label": "Open leads with no action for 30 days",
+          "count": 1,
+          "rate_pct": 25
+        },
+        {
+          "key": "leads_no_owner",
+          "label": "Leads with no owner",
+          "count": 1,
+          "rate_pct": 14.3
+        }
+      ]
+    }
+  },
+  "month_to_date": {
+    "headlines": [
+      {
+        "kind": "data_quality",
+        "text": "Data quality is poor, so treat the figures with care. 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+        "ids": []
+      },
+      {
+        "kind": "biggest_change",
+        "text": "New deals rose from 0 to 5 compared with the previous 15 days.",
+        "ids": []
+      },
+      {
+        "kind": "oldest_receivable",
+        "text": "EUR 8,000.00 is still owed on Clinic equipment (Nairobi Clinics), 5 days after invoicing.",
+        "ids": [
+          {
+            "entity": "deal",
+            "id": 3
+          }
+        ]
+      },
+      {
+        "kind": "hot_lead_quiet",
+        "text": "Hot lead Lagos Agro Coop has had no action for 10 days.",
+        "ids": [
+          {
+            "entity": "lead",
+            "id": 2
+          }
+        ]
+      },
+      {
+        "kind": "overdue_tasks",
+        "text": "3 tasks are overdue; the oldest is 15 days late.",
+        "ids": [
+          {
+            "entity": "task",
+            "id": 6
+          },
+          {
+            "entity": "task",
+            "id": 5
+          },
+          {
+            "entity": "task",
+            "id": 1
+          }
+        ]
+      }
+    ],
+    "trend": {
+      "interval": "week",
+      "weeks": 8,
+      "from": "2026-10-26",
+      "to": "2026-12-20",
+      "new_leads": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 3,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "deals_won": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 2,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "cash_collected": []
+    },
+    "receivables": {
+      "deals_owing": 1,
+      "by_currency": [
+        {
+          "currency": "EUR",
+          "outstanding": "8000.00",
+          "over_90_days": "0.00"
+        }
+      ]
+    },
+    "upcoming": {
+      "days": 7,
+      "until": "2026-12-22",
+      "due": 1,
+      "overdue": 3,
+      "tasks": [
+        {
+          "id": 2,
+          "title": "Send the solar quote",
+          "due_date": "2026-12-17",
+          "assignee": {
+            "id": 4,
+            "full_name": "Chidi Eze",
+            "initials": "CE"
+          },
+          "priority": "Normal"
+        }
+      ]
+    },
+    "data_quality": {
+      "trust": "poor",
+      "trust_note": "Poor: 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+      "top_problems": [
+        {
+          "key": "leads_no_next_action",
+          "label": "Open leads with no next action",
+          "count": 2,
+          "rate_pct": 50
+        },
+        {
+          "key": "leads_stale",
+          "label": "Open leads with no action for 30 days",
+          "count": 1,
+          "rate_pct": 25
+        },
+        {
+          "key": "leads_no_owner",
+          "label": "Leads with no owner",
+          "count": 1,
+          "rate_pct": 14.3
+        }
+      ]
+    }
+  },
+  "quarter_to_date": {
+    "headlines": [
+      {
+        "kind": "data_quality",
+        "text": "Data quality is poor, so treat the figures with care. 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+        "ids": []
+      },
+      {
+        "kind": "biggest_change",
+        "text": "Contacts added to the Database Pool rose from 1 to 10 compared with the previous 76 days.",
+        "ids": []
+      },
+      {
+        "kind": "oldest_receivable",
+        "text": "EUR 8,000.00 is still owed on Clinic equipment (Nairobi Clinics), 5 days after invoicing.",
+        "ids": [
+          {
+            "entity": "deal",
+            "id": 3
+          }
+        ]
+      },
+      {
+        "kind": "hot_lead_quiet",
+        "text": "Hot lead Lagos Agro Coop has had no action for 10 days.",
+        "ids": [
+          {
+            "entity": "lead",
+            "id": 2
+          }
+        ]
+      },
+      {
+        "kind": "overdue_tasks",
+        "text": "3 tasks are overdue; the oldest is 15 days late.",
+        "ids": [
+          {
+            "entity": "task",
+            "id": 6
+          },
+          {
+            "entity": "task",
+            "id": 5
+          },
+          {
+            "entity": "task",
+            "id": 1
+          }
+        ]
+      }
+    ],
+    "trend": {
+      "interval": "week",
+      "weeks": 8,
+      "from": "2026-10-26",
+      "to": "2026-12-20",
+      "new_leads": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 1,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 3,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "deals_won": [
+        {
+          "period_start": "2026-10-26",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-02",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-09",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-16",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-23",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-11-30",
+          "value": 0,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-07",
+          "value": 2,
+          "partial": false
+        },
+        {
+          "period_start": "2026-12-14",
+          "value": 0,
+          "partial": true
+        }
+      ],
+      "cash_collected": []
+    },
+    "receivables": {
+      "deals_owing": 1,
+      "by_currency": [
+        {
+          "currency": "EUR",
+          "outstanding": "8000.00",
+          "over_90_days": "0.00"
+        }
+      ]
+    },
+    "upcoming": {
+      "days": 7,
+      "until": "2026-12-22",
+      "due": 1,
+      "overdue": 3,
+      "tasks": [
+        {
+          "id": 2,
+          "title": "Send the solar quote",
+          "due_date": "2026-12-17",
+          "assignee": {
+            "id": 4,
+            "full_name": "Chidi Eze",
+            "initials": "CE"
+          },
+          "priority": "Normal"
+        }
+      ]
+    },
+    "data_quality": {
+      "trust": "poor",
+      "trust_note": "Poor: 50% of the checked records have this problem: open leads with no next action (2 of 4).",
+      "top_problems": [
+        {
+          "key": "leads_no_next_action",
+          "label": "Open leads with no next action",
+          "count": 2,
+          "rate_pct": 50
+        },
+        {
+          "key": "leads_stale",
+          "label": "Open leads with no action for 30 days",
+          "count": 1,
+          "rate_pct": 25
+        },
+        {
+          "key": "leads_no_owner",
+          "label": "Leads with no owner",
+          "count": 1,
+          "rate_pct": 14.3
+        }
+      ]
+    }
+  }
+}

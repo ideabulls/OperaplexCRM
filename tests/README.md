@@ -41,7 +41,8 @@ setting is ignored (see `lib/ai/util.js` and `tests/unit/util.test.js`).
 | File | What it records | When it may change |
 | --- | --- | --- |
 | `snapshots/tools-v1.1.json` | tools/list, and each tool's output field names and types | only with a contract version bump |
-| `snapshots/ceo-brief-2026-12-15.json` | ceo_brief for the four periods | only when Phase 2 tuning is approved |
+| `snapshots/ceo-brief-2026-12-15.json` | ceo_brief 1.1 fields for the four periods | never (contract 1.2 only adds blocks) |
+| `snapshots/ceo-brief-v1.2-2026-12-15.json` | the five contract 1.2 ceo_brief blocks for the four periods | when the brief's 1.2 blocks change on purpose |
 
 Rewrite them on purpose with `npm run test:update-snapshots`, and explain why
 in the pull request.
@@ -154,5 +155,6 @@ Registrations in tests come from random TEST-NET addresses (`tests/helpers/oauth
 | `integration/tools/funnel_report.test.js` | Hand counts and rates, groupings add up to the totals, 1-decimal rates, Database Conversion and owner rules, periods, demo records, non-admin visibility, invalid inputs |
 | `integration/tools/receivables_ageing.test.js` | Fixture invoice, buckets add up to totals, partial payments, deal-date fallback, Lost/Quoted/overpaid excluded, largest-first order, currency and min_amount filters, demo, record access, non-admin visibility, invalid inputs |
 | `integration/tools/upcoming_commitments.test.js` | Grouping by person and date, overdue and no-date counts, undated next actions, inclusive window, done tasks excluded, owner filter, demo, record access, non-admin visibility, invalid inputs |
+| `integration/tools/ceo_brief_v12.test.js` | Headline rules, order, text and ids; repeatable; trend, receivables, upcoming and data_quality blocks; quiet period; demo and record access; non-admin view; server instruction line; contract 1.2 |
 | `integration/contract-snapshot-v1.2.test.js` | Phase 2 tools' schemas and output shapes (`snapshots/tools-v1.2.json`); the 1.1 snapshot keeps covering the 14 original tools |
 

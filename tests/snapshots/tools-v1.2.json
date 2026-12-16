@@ -310,6 +310,41 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "sales_scorecard",
+      "title": "Sales scorecard",
+      "description": "What each person did in a period (Africa/Lagos days): lead actions by type, leads touched, deals created, deal stage moves, wins (moves to Invoice Paid), money collected per currency, open overdue tasks (today), and the median days from a lead's creation to its first action, for leads they created in the period. Credit goes to who did it: the action's or event's author, the deal's creator, and for money the person recorded in the audit log (changes made outside the app, or before the audit log recorded people, have no person and count as unattributed). Admin or Superadmin connections see everyone (or user_id); others see only themselves. team adds everyone up, unattributed included, so the people always add up to the team. Demo records never count.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "last_7_days",
+              "last_30_days",
+              "month_to_date",
+              "quarter_to_date",
+              "last_90_days"
+            ],
+            "default": "last_30_days",
+            "description": "Period (Africa/Lagos days)"
+          },
+          "user_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Only this person (others than yourself need an Admin or Superadmin connection)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Sales scorecard",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "outputs": {
@@ -708,6 +743,69 @@
             "outstanding": "string"
           }
         }
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
+    "sales_scorecard": {
+      "data": {
+        "note": "string",
+        "people": {
+          "[]": {
+            "actions_by_type": {
+              "Call": "number",
+              "Email": "number",
+              "Meeting": "number"
+            },
+            "actions_total": "number",
+            "active": "boolean",
+            "collected": {
+              "[]": "empty"
+            },
+            "deals_created": "number",
+            "leads_touched": "number",
+            "median_days_to_first_action": "null|number",
+            "new_leads_created": "number",
+            "new_leads_without_action": "number",
+            "overdue_tasks": "number",
+            "person": {
+              "full_name": "string",
+              "id": "number",
+              "initials": "string"
+            },
+            "stage_moves": "number",
+            "wins": "number"
+          }
+        },
+        "period": {
+          "from": "string",
+          "label": "string",
+          "to": "string"
+        },
+        "team": {
+          "actions_by_type": {
+            "Call": "number",
+            "Email": "number",
+            "Meeting": "number"
+          },
+          "actions_total": "number",
+          "collected": {
+            "[]": "empty"
+          },
+          "deals_created": "number",
+          "leads_touched": "number",
+          "median_days_to_first_action": "number",
+          "new_leads_created": "number",
+          "new_leads_without_action": "number",
+          "overdue_tasks": "number",
+          "stage_moves": "number",
+          "wins": "number"
+        },
+        "today": "string",
+        "unattributed": "null"
       },
       "meta": {
         "contract": "string",

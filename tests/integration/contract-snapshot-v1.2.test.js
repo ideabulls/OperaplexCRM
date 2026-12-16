@@ -21,6 +21,7 @@ const SAMPLE = {
   upcoming_commitments: {},
   pipeline_forecast: {},
   targets_vs_actuals: {},
+  sales_scorecard: {},
 };
 let app, tok;
 before(async () => {

@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../db');
+const throttle = require('../lib/throttle');
 
 const router = express.Router();
 
@@ -37,7 +38,12 @@ router.post('/login', async (req, res) => {
       [username]
     );
 
-    if (!user || !bcrypt.compareSync(password, user.password)) {
+    // B3: throttled; unknown usernames are answered exactly like wrong passwords.
+    const check = await throttle.checkPassword('app', username, password, user, req);
+    if (check.locked) {
+      return res.status(429).json({ error: throttle.lockMessage(check.locked), lockedMinutes: check.locked });
+    }
+    if (!check.ok) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
@@ -49,6 +55,8 @@ router.post('/login', async (req, res) => {
       [user.id]
     )).map(r => r.name);
 
+    // New session id after sign-in (session fixation).
+    await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
     req.session.userId = user.id;
     req.session.roles = roles;
 
@@ -125,8 +133,12 @@ router.post('/change-password', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'New password must be at least 8 characters' });
     }
     const db = await getDb();
-    const user = await db.get2('SELECT id, password FROM users WHERE id = ?', [req.session.userId]);
-    if (!user || !bcrypt.compareSync(String(currentPassword), user.password)) {
+    const user = await db.get2('SELECT id, username, password FROM users WHERE id = ?', [req.session.userId]);
+    const check = await throttle.checkPassword('change_password', user ? user.username : '', currentPassword, user, req);
+    if (check.locked) {
+      return res.status(429).json({ error: throttle.lockMessage(check.locked), lockedMinutes: check.locked });
+    }
+    if (!check.ok) {
       return res.status(400).json({ error: 'Current password is wrong' });
     }
     await db.exec2('UPDATE users SET password = ? WHERE id = ?', [bcrypt.hashSync(String(newPassword), 10), user.id]);

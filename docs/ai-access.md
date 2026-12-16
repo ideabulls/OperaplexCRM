@@ -170,3 +170,26 @@ alter table audit_log drop column if exists actor_user_id,
 commit;
 ```
 
+## OAuth hardening (Phase 1.1 Section B, contract 1.1)
+
+Migration `0010_oauth_hardening.sql` (read-only preview `0010_oauth_hardening_dryrun.sql` first; afterwards `0010_oauth_hardening_check.sql`, every line `ok`) adds:
+
+- **Trusted app addresses (B1).** An AI app can register or sign in only if every return address is in `ai_trusted_redirects` (exact match, https only, no wildcards). Claude's two callbacks are built in. Other addresses get 400 "This app's address is not approved. Ask the OperaplexCRM Superadmin to approve it." Registration is limited to 20 an hour per IP. Removing an address stops new sign-ins at once; existing connections keep refreshing until disconnected. The Allow page shows where the user returns to. Loopback addresses (Claude Code) are accepted only in tests.
+  - **To let Imperium or ChatGPT connect:** Connected AI apps → Trusted app addresses → paste its exact callback address and a label → Add. Every add and remove is in `audit_log` and the Security events list.
+- **Framing protection (B2).** Every response carries `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` (Express and `vercel.json` for static files). OAuth pages also send `Referrer-Policy: no-referrer`, `nosniff` and `no-store`.
+- **Sign-in throttling (B3).** On the app login, the AI sign-in page and the change-password check: 5 wrong passwords in 15 minutes (since the last success) lock that username for 15 minutes; 20 failures from one IP in 15 minutes lock that IP. While locked, even the right password gets 429 "Too many sign-in attempts. Try again in N minutes." Unknown usernames get exactly the same answers. `auth_attempts` keeps a keyed hash of the username (never the typed text) for 30 days. A lock on the AI sign-in page is logged as `login_locked`. A successful sign-in gets a new session id. The Superadmin sees a **Locked** badge in User Management and can press **Unlock sign-in**.
+  - **Locked out as Superadmin?** Wait 15 minutes, or run `delete from auth_attempts where success = false;` in the Supabase SQL Editor.
+
+### Rollback
+
+First revert the code (`git revert` of the merge commit). Then, only if the tables must go:
+
+```sql
+begin;
+drop trigger if exists audit on ai_trusted_redirects;
+drop table if exists ai_trusted_redirects;
+drop table if exists auth_attempts;
+alter table ai_clients drop column if exists trusted;
+commit;
+```
+

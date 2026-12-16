@@ -1,6 +1,40 @@
 {
   "tools/list": [
     {
+      "name": "ceo_brief",
+      "title": "CEO brief",
+      "description": "One-call business snapshot for a period (demo records never counted): open pipeline by stage and currency, cash invoiced vs paid, new/converted/lost leads, deal wins and stage moves, open and overdue tasks, Database Pool growth, plus up to 10 items needing attention. Use this first for any \"how is the business doing\" question. It is the first call for a weekly review. Contract 1.2 adds: headlines (up to 5 plain sentences worked out by the server, each with the record ids it is about; repeat them rather than invent your own), trend (the last 8 weeks of new leads, deal wins and cash collected per currency), receivables (money owed per currency and the part over 90 days), upcoming (tasks due in the next 7 days and the overdue count) and data_quality (Admin or Superadmin connections: trust level and top 3 problems; when trust is not good, say so before giving any figures).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "last_7_days",
+              "last_30_days",
+              "month_to_date",
+              "quarter_to_date"
+            ],
+            "default": "last_7_days",
+            "description": "Period to report on (Africa/Lagos days)"
+          },
+          "compare": {
+            "type": "boolean",
+            "default": true,
+            "description": "Also return the previous equal period"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "CEO brief",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "whoami",
       "title": "Who am I connected as",
       "description": "This connection's user, roles, what it may see (all records or only own leads; contact details shown or masked), the contract version, today's date in Africa/Lagos, when the CRM last changed, and the rate limits. Call it to explain why fields are masked or a record is not visible.",
@@ -225,6 +259,183 @@
     }
   ],
   "outputs": {
+    "ceo_brief": {
+      "data": {
+        "attention": {
+          "[]": {
+            "days": "number",
+            "id": "number",
+            "kind": "string",
+            "title": "string"
+          }
+        },
+        "cash": {
+          "[]": {
+            "currency": "string",
+            "invoiced": "string",
+            "outstanding": "string",
+            "paid": "string"
+          }
+        },
+        "data_quality": {
+          "top_problems": {
+            "[]": {
+              "count": "number",
+              "key": "string",
+              "label": "string",
+              "rate_pct": "number"
+            }
+          },
+          "trust": "string",
+          "trust_note": "string"
+        },
+        "deals": {
+          "lost": "number",
+          "new": "number",
+          "stage_moves": "number",
+          "won": "number"
+        },
+        "headlines": {
+          "[]": {
+            "ids": {
+              "[]": {
+                "entity": "string",
+                "id": "number"
+              }
+            },
+            "kind": "string",
+            "text": "string"
+          }
+        },
+        "leads": {
+          "by_status": {
+            "Contacted": "number",
+            "Converted": "number",
+            "Lost": "number"
+          },
+          "by_temp": {
+            "Cold": "number",
+            "Warm": "number"
+          },
+          "converted": "number",
+          "lost": "number",
+          "new": "number"
+        },
+        "period": {
+          "from": "string",
+          "label": "string",
+          "to": "string"
+        },
+        "pipeline": {
+          "[]": {
+            "count": "number",
+            "currency": "string",
+            "stage": "string",
+            "value": "string"
+          }
+        },
+        "pool": {
+          "added_in_period": "number",
+          "converted_in_period": "number",
+          "opted_out": "number",
+          "total": "number"
+        },
+        "previous": {
+          "cash": "null",
+          "deals": {
+            "lost": "number",
+            "new": "number",
+            "stage_moves": "number",
+            "won": "number"
+          },
+          "leads": {
+            "by_status": {},
+            "by_temp": {},
+            "converted": "number",
+            "lost": "number",
+            "new": "number"
+          },
+          "period": {
+            "from": "string",
+            "to": "string"
+          },
+          "pipeline": "null",
+          "pool": {
+            "added_in_period": "number",
+            "converted_in_period": "number",
+            "opted_out": "null",
+            "total": "null"
+          },
+          "tasks": {
+            "done_in_period": "number",
+            "open": "null",
+            "overdue": "null"
+          }
+        },
+        "receivables": {
+          "by_currency": {
+            "[]": {
+              "currency": "string",
+              "outstanding": "string",
+              "over_90_days": "string"
+            }
+          },
+          "deals_owing": "number"
+        },
+        "tasks": {
+          "done_in_period": "number",
+          "open": "number",
+          "overdue": "number"
+        },
+        "trend": {
+          "cash_collected": {
+            "[]": "empty"
+          },
+          "deals_won": {
+            "[]": {
+              "partial": "boolean",
+              "period_start": "string",
+              "value": "number"
+            }
+          },
+          "from": "string",
+          "interval": "string",
+          "new_leads": {
+            "[]": {
+              "partial": "boolean",
+              "period_start": "string",
+              "value": "number"
+            }
+          },
+          "to": "string",
+          "weeks": "number"
+        },
+        "upcoming": {
+          "days": "number",
+          "due": "number",
+          "overdue": "number",
+          "tasks": {
+            "[]": {
+              "assignee": {
+                "full_name": "string",
+                "id": "number",
+                "initials": "string"
+              },
+              "due_date": "string",
+              "id": "number",
+              "priority": "string",
+              "title": "string"
+            }
+          },
+          "until": "string"
+        }
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
     "data_quality_report": {
       "data": {
         "checks": {

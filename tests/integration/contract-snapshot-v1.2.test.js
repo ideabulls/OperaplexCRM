@@ -12,6 +12,7 @@ const FILE = 'tools-v1.2.json';
 const V11 = ['ceo_brief', 'search', 'list_pool_contacts', 'get_pool_contact', 'list_leads', 'get_lead', 'list_deals', 'get_deal',
   'pipeline_summary', 'list_tasks', 'team_overview', 'recent_activity', 'stalled_items', 'revenue_report'];
 const SAMPLE = {
+  ceo_brief: {}, // 1.1 tool with contract 1.2 additions
   whoami: {},
   data_quality_report: {},
   trend_series: { metric: 'new_leads' },
@@ -29,7 +30,7 @@ after(async () => { await app.stop(); });
 test('tools/list: every tool is either a 1.1 tool or a Phase 2 tool in this snapshot', async () => {
   const r = await rpc(app.base, tok, 'tools/list', {});
   const all = r.body.result.tools;
-  assert.deepEqual(all.map((t) => t.name).sort(), [...V11, ...Object.keys(SAMPLE)].sort());
+  assert.deepEqual(all.map((t) => t.name).sort(), [...V11, ...Object.keys(SAMPLE).filter((n) => !V11.includes(n))].sort());
   const added = all.filter((t) => t.name in SAMPLE);
   for (const t of added) assert.equal(t.annotations.readOnlyHint, true, t.name);
   matchSnapshot(FILE, added, 'tools/list');

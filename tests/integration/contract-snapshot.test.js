@@ -9,6 +9,9 @@ const { rpc, expectOk } = require('../helpers/mcp');
 const { matchSnapshot, shapeOf } = require('../helpers/snapshot');
 
 const FILE = 'tools-v1.1.json';
+// Contract 1.2 only adds to ceo_brief: a sentence at the end of its description
+// and five output blocks. Taken off here, the 1.1 snapshot must still match.
+const { BRIEF_V12_KEYS, BRIEF_V12_NOTE } = require('../../lib/ai/tools');
 let app, tok;
 before(async () => {
   app = await setup();
@@ -37,6 +40,9 @@ test('tools/list matches the snapshot (names, descriptions, input schemas, annot
   const r = await rpc(app.base, tok, 'tools/list', {});
   // The 14 tools of contract 1.1. Phase 2 tools are in contract-snapshot-v1.2.test.js.
   const tools = r.body.result.tools.filter((t) => t.name in SAMPLE);
+  const brief = tools.find((t) => t.name === 'ceo_brief');
+  assert.ok(brief.description.endsWith(BRIEF_V12_NOTE));
+  brief.description = brief.description.slice(0, -BRIEF_V12_NOTE.length);
   assert.deepEqual(tools.map((t) => t.name).sort(), Object.keys(SAMPLE).sort());
   matchSnapshot(FILE, tools, 'tools/list');
 });
@@ -51,12 +57,13 @@ test('each tool\'s output field names and types match the snapshot', async () =>
     const r = await expectOk(app.base, tok, name, args);
     const { request_id, generated_at, ...meta } = r.meta;
     assert.ok(request_id && generated_at);
+    if (name === 'ceo_brief') for (const k of BRIEF_V12_KEYS) { assert.ok(k in r.data, k); delete r.data[k]; }
     shapes[name] = { data: shapeOf(r.data), meta: shapeOf(meta) };
   }
   matchSnapshot(FILE, shapes, 'outputs');
 });
 
-test('the contract version in every answer is 1.1', async () => {
+test('the contract version in every answer is 1.2 (1.1 plus additions)', async () => {
   const r = await expectOk(app.base, tok, 'ceo_brief', {});
-  assert.equal(r.meta.contract, '1.1');
+  assert.equal(r.meta.contract, '1.2');
 });

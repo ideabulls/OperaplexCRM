@@ -62,8 +62,13 @@ inputs and the field names and types of its answers. If a change makes that
 snapshot fail, it changes the contract: raise the contract version (in the
 specification and in `meta.contract`) in the same pull request and update
 the snapshot with `npm run test:update-snapshots`. The CEO brief snapshot
-(`tests/snapshots/ceo-brief-2026-12-15.json`) changes only when Phase 2
-tuning of the brief is approved.
+(`tests/snapshots/ceo-brief-2026-12-15.json`) holds the 1.1 fields and must
+not change; the contract 1.2 blocks are in
+`tests/snapshots/ceo-brief-v1.2-2026-12-15.json`. Since contract 1.2 the
+1.1 snapshot is checked on the 1.1 view (the 1.2 sentence of the ceo_brief
+description and its five new blocks taken off), and
+`tests/snapshots/tools-v1.2.json` covers the Phase 2 tools and the full
+ceo_brief.
 
 ## Demo records (Phase 1.1 Section E, contract 1.1)
 
@@ -195,7 +200,7 @@ commit;
 
 ## Phase 2 tools (spec v1.0)
 
-Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same rules as the Phase 1 tools: visibility, demo records left out, masking, record access and the request log. The contract number moves to 1.2 when Phase 2A is complete (PR 4); until then the new tools are additions only.
+Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same rules as the Phase 1 tools: visibility, demo records left out, masking, record access and the request log. The contract is 1.2 since Phase 2 PR 4 (Phase 2A complete). 1.2 only adds: new tools, five new ceo_brief blocks, one more sentence in the ceo_brief description and one more server instruction line. Nothing from 1.1 was renamed, removed or changed in meaning.
 
 | Tool | PR | What it answers |
 |---|---|---|
@@ -205,4 +210,16 @@ Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same 
 | `funnel_report` | 2 | Pool added, pool converted, leads created, leads with a new deal, deals won in a period (ceo_brief periods plus last_90_days), with the rate between each step (null when dividing by 0). Activity based, so a rate can pass 100%. `group_by` source, country or owner (admin only); pool steps go under the source Database Conversion and the person who added the contact; a lead with several owners counts under the lowest user id. Pool steps are null for non-admins |
 | `receivables_ageing` | 3 | Balance = value minus amount paid for deals at Invoiced or Invoice Paid with a balance above 0. Totals per currency in 0-30, 31-60, 61-90 and over-90-day buckets, counted from the first move to Invoiced in `deal_events` (else the deal date), plus the 20 largest balances (largest of each currency first). Optional `currency` and `min_amount` |
 | `upcoming_commitments` | 3 | Open tasks due from today to today plus `days` (1 to 30, default 7, both ends included), grouped by person and date; overdue and undated tasks only counted. Each open lead's latest next action listed as undated (up to 50, oldest action first). Admins see everyone unless `owner_id`; others see their own |
+
+### CEO brief additions (PR 4, contract 1.2)
+
+`ceo_brief` keeps every 1.1 field and adds, for the current period only:
+
+- `headlines`: up to 5 sentences built by fixed rules in this order, each with `kind`, `text` and the record `ids` it is about: data quality not good (admin connections), quiet period (no new leads, deals, wins, losses, completed tasks or pool contacts), biggest change against the previous period (needs `compare`), the longest-owed invoice, the longest-idle hot lead, no new leads last week, overdue tasks. If none apply: "Quiet period: nothing needs attention."
+- `trend`: last 8 weeks of new_leads, deals_won and cash_collected (per currency), from `trend_series`.
+- `receivables`: deals owing, and per currency the outstanding total and the part over 90 days, from `receivables_ageing`.
+- `upcoming`: tasks due in the next 7 days (count and up to 10 tasks) and the overdue count, from `upcoming_commitments`.
+- `data_quality`: trust, trust_note and the top 3 problems from `data_quality_report`; null for connections that are not Admin or Superadmin. The brief does not log the report's sample ids as record access.
+
+The server instructions gain: "When ceo_brief's data_quality.trust is not good, say so before giving any figures."
 

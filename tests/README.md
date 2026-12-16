@@ -144,3 +144,11 @@ brief's periods, so the unchanged CEO brief snapshot proves totals leave demo ou
 
 Registrations in tests come from random TEST-NET addresses (`tests/helpers/oauth.js`), and `tests/fixtures/trusted.sql` trusts the made-up test app's address in the test database only.
 
+## Phase 2
+
+| File | Checks |
+|---|---|
+| `integration/tools/whoami.test.js` | Masked and unmasked connections, Admin with AI Assistant, non-admin visibility, no arguments |
+| `integration/tools/data_quality_report.test.js` | Hand counts on the fixture, trust level and sentence, scope, demo records never problems, duplicate rule (email and phone; converted contacts excluded), record access, non-admin refused, invalid inputs |
+| `integration/contract-snapshot-v1.2.test.js` | Phase 2 tools' schemas and output shapes (`snapshots/tools-v1.2.json`); the 1.1 snapshot keeps covering the 14 original tools |
+

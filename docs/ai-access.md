@@ -193,3 +193,12 @@ alter table ai_clients drop column if exists trusted;
 commit;
 ```
 
+## Phase 2 tools (spec v1.0)
+
+Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same rules as the Phase 1 tools: visibility, demo records left out, masking, record access and the request log. The contract number moves to 1.2 when Phase 2A is complete (PR 4); until then the new tools are additions only.
+
+| Tool | PR | What it answers |
+|---|---|---|
+| `whoami` | 1 | Who the connection is: user, roles, all records or own leads, contact details shown or masked, contract, today in Lagos, when the CRM last changed, limits |
+| `data_quality_report` | 1 | Admin only. Missing email, phone or country; possible duplicates (same email ignoring capitals, or same last 9 phone digits; a converted contact and its lead are one person); leads with no owner; open leads with no action for 30 days or no next action; open deals worth 0. Each check gives a count, the base and up to 20 samples. `trust` is good (every problem under 10%), fair (under 25%) or poor, with one sentence |
+

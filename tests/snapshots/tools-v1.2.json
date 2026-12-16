@@ -1,0 +1,140 @@
+{
+  "tools/list": [
+    {
+      "name": "whoami",
+      "title": "Who am I connected as",
+      "description": "This connection's user, roles, what it may see (all records or only own leads; contact details shown or masked), the contract version, today's date in Africa/Lagos, when the CRM last changed, and the rate limits. Call it to explain why fields are masked or a record is not visible.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Who am I connected as",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "data_quality_report",
+      "title": "Data quality report",
+      "description": "How far the CRM's numbers can be trusted (Admin or Superadmin connections). For each check: how many active records have the problem, out of how many, and up to 20 sample ids: missing email, phone or country; possible duplicates (same email, or same last 9 phone digits, across the Database Pool and leads); leads with no owner; open leads with no action for 30 days or no next action; open deals worth 0. Demo records are counted separately and never as problems. trust is good (every problem under 10% of records), fair (under 25%) or poor, with one sentence to repeat before quoting figures.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "pool",
+              "leads",
+              "deals"
+            ],
+            "default": "all",
+            "description": "Which records to check"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Data quality report",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "outputs": {
+    "data_quality_report": {
+      "data": {
+        "checks": {
+          "[]": {
+            "count": "number",
+            "entity": "string",
+            "key": "string",
+            "label": "string",
+            "out_of": "number",
+            "rate_pct": "number",
+            "sample": {
+              "[]": {
+                "id": "number",
+                "name": "string"
+              }
+            }
+          }
+        },
+        "demo_records": {
+          "deals": "number",
+          "leads": "number",
+          "pool": "number",
+          "tasks": "number"
+        },
+        "opted_out": {
+          "leads": "number",
+          "pool": "number"
+        },
+        "scope": "string",
+        "thresholds": {
+          "fair_below_pct": "number",
+          "good_below_pct": "number",
+          "stale_lead_days": "number"
+        },
+        "top_problems": {
+          "[]": {
+            "count": "number",
+            "key": "string",
+            "label": "string",
+            "rate_pct": "number"
+          }
+        },
+        "trust": "string",
+        "trust_note": "string"
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    },
+    "whoami": {
+      "data": {
+        "connection": {
+          "created_at": "string",
+          "id": "number",
+          "name": "string"
+        },
+        "contact_details": "string",
+        "contact_details_note": "string",
+        "contract": "string",
+        "data_last_changed_at": "string",
+        "include_demo_default": "boolean",
+        "limits": {
+          "calls_per_day": "number",
+          "calls_per_minute": "number",
+          "max_rows": "number",
+          "timeout_seconds": "number"
+        },
+        "roles": {
+          "[]": "string"
+        },
+        "server_time": "string",
+        "time_zone": "string",
+        "today": "string",
+        "user": {
+          "full_name": "string",
+          "id": "number",
+          "initials": "string"
+        },
+        "visibility": "string"
+      },
+      "meta": {
+        "contract": "string",
+        "masked": "boolean",
+        "masked_matches": "number"
+      }
+    }
+  }
+}

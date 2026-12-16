@@ -231,6 +231,14 @@ Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same 
 
 The server instructions gain: "When ceo_brief's data_quality.trust is not good, say so before giving any figures."
 
+### CEO brief additions (PR 8, contract 1.2)
+
+All three are added beside the old fields; no 1.1 field changes.
+
+- `targets`: this month's `targets_vs_actuals` (target, actual, percent reached, expected by today, status per metric, and the note); null for connections that are not Admin or Superadmin.
+- `forecast`: `pipeline_forecast` for this month and the next 2: weighted and open USD per month (null when a currency in that month has no rate, named in `missing_rates`), plus the counts of slipped deals and deals with no close date.
+- `usd`: a USD equivalent of each currency total in `pipeline`, `cash` and `receivables`, using the rate of the month the period ends in, or the latest earlier month's rate (`rate_month` says which). A missing rate gives null and a note; a total that needs it is null too. A later month's rate is never used.
+
 ## Phase 2B data (PR 5, migration 0011)
 
 Run `0011_planning.sql` in the Supabase SQL Editor after a backup and before

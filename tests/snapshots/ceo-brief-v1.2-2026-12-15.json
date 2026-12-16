@@ -193,6 +193,126 @@
           "rate_pct": 14.3
         }
       ]
+    },
+    "targets": {
+      "month": "2026-12",
+      "share_of_month_gone_pct": 48.4,
+      "metrics": [
+        {
+          "metric": "revenue_usd",
+          "target": null,
+          "actual": 0,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "new_leads",
+          "target": null,
+          "actual": 4,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "conversions",
+          "target": null,
+          "actual": 1,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        }
+      ],
+      "note": "No targets are set for 2026-12. The Superadmin can add them under Targets & rates."
+    },
+    "forecast": {
+      "months": [
+        {
+          "month": "2026-12",
+          "partial": true,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-01",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-02",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        }
+      ],
+      "slipped_deals": 0,
+      "no_close_date_deals": 4,
+      "note": "Weighted = open amount (value minus paid) times the stage win chance, by expected close month, in USD. A month with a currency that has no exchange rate has null USD figures and names the currency in missing_rates."
+    },
+    "usd": {
+      "month": "2026-12",
+      "pipeline": [
+        {
+          "stage": "Quoted",
+          "currency": "USD",
+          "value": "8000.00",
+          "value_usd": "8000.00",
+          "rate_month": null
+        },
+        {
+          "stage": "Negotiated",
+          "currency": "NGN",
+          "value": "2500000.00",
+          "value_usd": null,
+          "rate_month": null
+        },
+        {
+          "stage": "Invoiced",
+          "currency": "EUR",
+          "value": "12000.00",
+          "value_usd": null,
+          "rate_month": null
+        }
+      ],
+      "cash": [
+        {
+          "currency": "EUR",
+          "invoiced_usd": null,
+          "paid_usd": null,
+          "outstanding_usd": null,
+          "rate_month": null
+        },
+        {
+          "currency": "USD",
+          "invoiced_usd": "9500.00",
+          "paid_usd": "9500.00",
+          "outstanding_usd": "0.00",
+          "rate_month": null
+        }
+      ],
+      "receivables": [
+        {
+          "currency": "EUR",
+          "outstanding_usd": null,
+          "over_90_days_usd": null,
+          "rate_month": null
+        }
+      ],
+      "totals": {
+        "pipeline": null,
+        "cash_invoiced": null,
+        "cash_paid": null,
+        "receivables_outstanding": null
+      },
+      "missing_rates": [
+        "EUR",
+        "NGN"
+      ],
+      "note": "No exchange rate for EUR, NGN in or before 2026-12, so those USD figures and any total that needs them are null. The Superadmin can add rates under Targets & rates."
     }
   },
   "last_30_days": {
@@ -389,6 +509,126 @@
           "rate_pct": 14.3
         }
       ]
+    },
+    "targets": {
+      "month": "2026-12",
+      "share_of_month_gone_pct": 48.4,
+      "metrics": [
+        {
+          "metric": "revenue_usd",
+          "target": null,
+          "actual": 0,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "new_leads",
+          "target": null,
+          "actual": 4,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "conversions",
+          "target": null,
+          "actual": 1,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        }
+      ],
+      "note": "No targets are set for 2026-12. The Superadmin can add them under Targets & rates."
+    },
+    "forecast": {
+      "months": [
+        {
+          "month": "2026-12",
+          "partial": true,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-01",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-02",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        }
+      ],
+      "slipped_deals": 0,
+      "no_close_date_deals": 4,
+      "note": "Weighted = open amount (value minus paid) times the stage win chance, by expected close month, in USD. A month with a currency that has no exchange rate has null USD figures and names the currency in missing_rates."
+    },
+    "usd": {
+      "month": "2026-12",
+      "pipeline": [
+        {
+          "stage": "Quoted",
+          "currency": "USD",
+          "value": "8000.00",
+          "value_usd": "8000.00",
+          "rate_month": null
+        },
+        {
+          "stage": "Negotiated",
+          "currency": "NGN",
+          "value": "2500000.00",
+          "value_usd": null,
+          "rate_month": null
+        },
+        {
+          "stage": "Invoiced",
+          "currency": "EUR",
+          "value": "12000.00",
+          "value_usd": null,
+          "rate_month": null
+        }
+      ],
+      "cash": [
+        {
+          "currency": "EUR",
+          "invoiced_usd": null,
+          "paid_usd": null,
+          "outstanding_usd": null,
+          "rate_month": null
+        },
+        {
+          "currency": "USD",
+          "invoiced_usd": "9500.00",
+          "paid_usd": "9500.00",
+          "outstanding_usd": "0.00",
+          "rate_month": null
+        }
+      ],
+      "receivables": [
+        {
+          "currency": "EUR",
+          "outstanding_usd": null,
+          "over_90_days_usd": null,
+          "rate_month": null
+        }
+      ],
+      "totals": {
+        "pipeline": null,
+        "cash_invoiced": null,
+        "cash_paid": null,
+        "receivables_outstanding": null
+      },
+      "missing_rates": [
+        "EUR",
+        "NGN"
+      ],
+      "note": "No exchange rate for EUR, NGN in or before 2026-12, so those USD figures and any total that needs them are null. The Superadmin can add rates under Targets & rates."
     }
   },
   "month_to_date": {
@@ -585,6 +825,126 @@
           "rate_pct": 14.3
         }
       ]
+    },
+    "targets": {
+      "month": "2026-12",
+      "share_of_month_gone_pct": 48.4,
+      "metrics": [
+        {
+          "metric": "revenue_usd",
+          "target": null,
+          "actual": 0,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "new_leads",
+          "target": null,
+          "actual": 4,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "conversions",
+          "target": null,
+          "actual": 1,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        }
+      ],
+      "note": "No targets are set for 2026-12. The Superadmin can add them under Targets & rates."
+    },
+    "forecast": {
+      "months": [
+        {
+          "month": "2026-12",
+          "partial": true,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-01",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-02",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        }
+      ],
+      "slipped_deals": 0,
+      "no_close_date_deals": 4,
+      "note": "Weighted = open amount (value minus paid) times the stage win chance, by expected close month, in USD. A month with a currency that has no exchange rate has null USD figures and names the currency in missing_rates."
+    },
+    "usd": {
+      "month": "2026-12",
+      "pipeline": [
+        {
+          "stage": "Quoted",
+          "currency": "USD",
+          "value": "8000.00",
+          "value_usd": "8000.00",
+          "rate_month": null
+        },
+        {
+          "stage": "Negotiated",
+          "currency": "NGN",
+          "value": "2500000.00",
+          "value_usd": null,
+          "rate_month": null
+        },
+        {
+          "stage": "Invoiced",
+          "currency": "EUR",
+          "value": "12000.00",
+          "value_usd": null,
+          "rate_month": null
+        }
+      ],
+      "cash": [
+        {
+          "currency": "EUR",
+          "invoiced_usd": null,
+          "paid_usd": null,
+          "outstanding_usd": null,
+          "rate_month": null
+        },
+        {
+          "currency": "USD",
+          "invoiced_usd": "9500.00",
+          "paid_usd": "9500.00",
+          "outstanding_usd": "0.00",
+          "rate_month": null
+        }
+      ],
+      "receivables": [
+        {
+          "currency": "EUR",
+          "outstanding_usd": null,
+          "over_90_days_usd": null,
+          "rate_month": null
+        }
+      ],
+      "totals": {
+        "pipeline": null,
+        "cash_invoiced": null,
+        "cash_paid": null,
+        "receivables_outstanding": null
+      },
+      "missing_rates": [
+        "EUR",
+        "NGN"
+      ],
+      "note": "No exchange rate for EUR, NGN in or before 2026-12, so those USD figures and any total that needs them are null. The Superadmin can add rates under Targets & rates."
     }
   },
   "quarter_to_date": {
@@ -781,6 +1141,126 @@
           "rate_pct": 14.3
         }
       ]
+    },
+    "targets": {
+      "month": "2026-12",
+      "share_of_month_gone_pct": 48.4,
+      "metrics": [
+        {
+          "metric": "revenue_usd",
+          "target": null,
+          "actual": 0,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "new_leads",
+          "target": null,
+          "actual": 4,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        },
+        {
+          "metric": "conversions",
+          "target": null,
+          "actual": 1,
+          "percent_reached": null,
+          "expected_by_today": null,
+          "status": "no_target"
+        }
+      ],
+      "note": "No targets are set for 2026-12. The Superadmin can add them under Targets & rates."
+    },
+    "forecast": {
+      "months": [
+        {
+          "month": "2026-12",
+          "partial": true,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-01",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        },
+        {
+          "month": "2027-02",
+          "partial": false,
+          "weighted_usd": "0.00",
+          "open_usd": "0.00",
+          "missing_rates": []
+        }
+      ],
+      "slipped_deals": 0,
+      "no_close_date_deals": 4,
+      "note": "Weighted = open amount (value minus paid) times the stage win chance, by expected close month, in USD. A month with a currency that has no exchange rate has null USD figures and names the currency in missing_rates."
+    },
+    "usd": {
+      "month": "2026-12",
+      "pipeline": [
+        {
+          "stage": "Quoted",
+          "currency": "USD",
+          "value": "8000.00",
+          "value_usd": "8000.00",
+          "rate_month": null
+        },
+        {
+          "stage": "Negotiated",
+          "currency": "NGN",
+          "value": "2500000.00",
+          "value_usd": null,
+          "rate_month": null
+        },
+        {
+          "stage": "Invoiced",
+          "currency": "EUR",
+          "value": "12000.00",
+          "value_usd": null,
+          "rate_month": null
+        }
+      ],
+      "cash": [
+        {
+          "currency": "EUR",
+          "invoiced_usd": null,
+          "paid_usd": null,
+          "outstanding_usd": null,
+          "rate_month": null
+        },
+        {
+          "currency": "USD",
+          "invoiced_usd": "9500.00",
+          "paid_usd": "9500.00",
+          "outstanding_usd": "0.00",
+          "rate_month": null
+        }
+      ],
+      "receivables": [
+        {
+          "currency": "EUR",
+          "outstanding_usd": null,
+          "over_90_days_usd": null,
+          "rate_month": null
+        }
+      ],
+      "totals": {
+        "pipeline": null,
+        "cash_invoiced": null,
+        "cash_paid": null,
+        "receivables_outstanding": null
+      },
+      "missing_rates": [
+        "EUR",
+        "NGN"
+      ],
+      "note": "No exchange rate for EUR, NGN in or before 2026-12, so those USD figures and any total that needs them are null. The Superadmin can add rates under Targets & rates."
     }
   }
 }

@@ -9,6 +9,7 @@ const express = require('express');
 const { getPool } = require('../db');
 const { requireAuth } = require('./auth');
 const oauth = require('../lib/ai/oauth');
+const pii = require('../lib/ai/pii');
 
 const router = express.Router();
 const q = async (sql, params) => (await getPool().query(sql, params)).rows;
@@ -34,7 +35,7 @@ router.get('/connections', requireAuth, async (req, res) => {
       contactsRead: !!r.contacts_read, createdAt: r.created_at, lastUsedAt: r.last_used_at, revokedAt: r.revoked_at, calls7d: r.calls_7d,
     })));
   } catch (err) {
-    console.error('GET /ai/connections error:', err.message);
+    pii.logError('GET /ai/connections error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -46,7 +47,7 @@ router.patch('/connections/:id', requireAuth, async (req, res) => {
     if (!r.length) return res.status(404).json({ error: 'Connection not found' });
     res.json({ ok: true });
   } catch (err) {
-    console.error('PATCH /ai/connections error:', err.message);
+    pii.logError('PATCH /ai/connections error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -60,7 +61,7 @@ router.post('/connections/:id/revoke', requireAuth, async (req, res) => {
     await q('UPDATE ai_tokens SET revoked_at = now() WHERE connection_id = $1 AND revoked_at IS NULL', [id]);
     res.json({ ok: true });
   } catch (err) {
-    console.error('POST /ai/connections/revoke error:', err.message);
+    pii.logError('POST /ai/connections/revoke error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -78,7 +79,7 @@ router.get('/requests', requireAuth, async (req, res) => {
       masked: !!r.masked, ms: r.duration_ms, connection: r.connection_name, user: r.full_name,
     })));
   } catch (err) {
-    console.error('GET /ai/requests error:', err.message);
+    pii.logError('GET /ai/requests error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

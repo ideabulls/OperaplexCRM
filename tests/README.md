@@ -112,3 +112,13 @@ is in `integration/permissions.test.js`.
 
 The seed's demo rows (lead 9, deal 9, tasks 9-10, pool 13) fall inside the CEO
 brief's periods, so the unchanged CEO brief snapshot proves totals leave demo out.
+
+## Privacy (Phase 1.1 Section D)
+
+| File | Checks |
+|---|---|
+| `unit/pii.test.js` | D2: the case table (`fixtures/pii-cases.json`, 54 cases), masking twice = once, match counts, `maskValue`, `logError` |
+| `integration/privacy-freetext.test.js` | D1: every covered field masked and unmasked, `meta.masked_matches`, money kept, mask before cut |
+| `integration/log-masking.test.js` | D3: arguments stored masked for both connection types, request log page, masked error messages, error logs without request body |
+| `integration/optout.test.js` | D4: `contact_flags` in list, get, search and stalled_items; search subtitle; server instructions |
+| `integration/privacy-migration.test.js` | 0008 on made-up Phase 1 log rows (`fixtures/privacy-legacy.sql`): SQL detector = JavaScript detector on every case, re-run changes nothing, dry run changes nothing |

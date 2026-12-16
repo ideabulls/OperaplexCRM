@@ -217,6 +217,7 @@ Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same 
 | `upcoming_commitments` | 3 | Open tasks due from today to today plus `days` (1 to 30, default 7, both ends included), grouped by person and date; overdue and undated tasks only counted. Each open lead's latest next action listed as undated (up to 50, oldest action first). Admins see everyone unless `owner_id`; others see their own |
 | `pipeline_forecast` | 6 | Open deals (not Lost or Invoice Paid) by expected close month, this month plus up to 5 more (default 3): open amount (value minus paid), weighted amount (times the stage win chance from `stage_probabilities`) and USD. Slipped deals (close date passed, up to 20 listed) and deals with no close date are reported apart |
 | `targets_vs_actuals` | 6 | Admin only. For a month (default this one): revenue_usd (money collected, from `amount_paid` increases, in USD), new_leads, conversions against `monthly_targets`: target, actual, percent, pace expected by today, status reached / on_pace / behind / no_target / no_rate |
+| `sales_scorecard` | 7 | Per person for a period: lead actions by type, leads touched, deals created, stage moves, wins, money collected per currency (credited to the audit actor), open overdue tasks, median days from lead creation to first action (leads they created). Admins see everyone plus `unattributed` and `team` (people + unattributed = team); others see themselves |
 
 ### CEO brief additions (PR 4, contract 1.2)
 

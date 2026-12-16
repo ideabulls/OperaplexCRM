@@ -19,6 +19,8 @@ const SAMPLE = {
   funnel_report: { group_by: 'source' },
   receivables_ageing: {},
   upcoming_commitments: {},
+  pipeline_forecast: {},
+  targets_vs_actuals: {},
 };
 let app, tok;
 before(async () => {

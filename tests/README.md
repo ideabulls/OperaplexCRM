@@ -157,5 +157,7 @@ Registrations in tests come from random TEST-NET addresses (`tests/helpers/oauth
 | `integration/tools/upcoming_commitments.test.js` | Grouping by person and date, overdue and no-date counts, undated next actions, inclusive window, done tasks excluded, owner filter, demo, record access, non-admin visibility, invalid inputs |
 | `integration/tools/ceo_brief_v12.test.js` | Headline rules, order, text and ids; repeatable; trend, receivables, upcoming and data_quality blocks; quiet period; demo and record access; non-admin view; server instruction line; contract 1.2 |
 | `integration/planning.test.js` | Migration 0011 defaults, targets and exchange rates saved, updated and removed, win chances, audit with the actor, invalid inputs, Superadmin-only changes, deal expected close date (create, keep, change, clear, timeline, bad dates), the Targets & rates screen |
+| `integration/tools/pipeline_forecast.test.js` | Undated deals, weighted figures by hand, USD from that month or the latest earlier rate, slipped deals, window, demo, editable win chances, missing rate gives null and a note, record access, non-admin visibility, invalid inputs |
+| `integration/tools/targets_vs_actuals.test.js` | no_target with no percent, targets vs actuals, percent and pace, revenue in USD, missing rate (no_rate), past and future months, demo never counts, non-admin refused, invalid inputs |
 | `integration/contract-snapshot-v1.2.test.js` | Phase 2 tools' schemas and output shapes (`snapshots/tools-v1.2.json`); the 1.1 snapshot keeps covering the 14 original tools |
 

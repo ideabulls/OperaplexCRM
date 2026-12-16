@@ -16,6 +16,8 @@ const SAMPLE = {
   data_quality_report: {},
   trend_series: { metric: 'new_leads' },
   funnel_report: { group_by: 'source' },
+  receivables_ageing: {},
+  upcoming_commitments: {},
 };
 let app, tok;
 before(async () => {

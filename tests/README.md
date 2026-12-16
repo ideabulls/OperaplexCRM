@@ -152,5 +152,7 @@ Registrations in tests come from random TEST-NET addresses (`tests/helpers/oauth
 | `integration/tools/data_quality_report.test.js` | Hand counts on the fixture, trust level and sentence, scope, demo records never problems, duplicate rule (email and phone; converted contacts excluded), record access, non-admin refused, invalid inputs |
 | `integration/tools/trend_series.test.js` | Week and month boundaries, partial current period, every metric against the fixture history, same series on any weekday, cash per currency (corrections and demo ignored), owner filter, non-admin visibility, invalid inputs |
 | `integration/tools/funnel_report.test.js` | Hand counts and rates, groupings add up to the totals, 1-decimal rates, Database Conversion and owner rules, periods, demo records, non-admin visibility, invalid inputs |
+| `integration/tools/receivables_ageing.test.js` | Fixture invoice, buckets add up to totals, partial payments, deal-date fallback, Lost/Quoted/overpaid excluded, largest-first order, currency and min_amount filters, demo, record access, non-admin visibility, invalid inputs |
+| `integration/tools/upcoming_commitments.test.js` | Grouping by person and date, overdue and no-date counts, undated next actions, inclusive window, done tasks excluded, owner filter, demo, record access, non-admin visibility, invalid inputs |
 | `integration/contract-snapshot-v1.2.test.js` | Phase 2 tools' schemas and output shapes (`snapshots/tools-v1.2.json`); the 1.1 snapshot keeps covering the 14 original tools |
 

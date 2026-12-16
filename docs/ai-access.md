@@ -215,6 +215,8 @@ Phase 2 adds read-only tools in `lib/ai/tools-insight.js`. They follow the same 
 | `funnel_report` | 2 | Pool added, pool converted, leads created, leads with a new deal, deals won in a period (ceo_brief periods plus last_90_days), with the rate between each step (null when dividing by 0). Activity based, so a rate can pass 100%. `group_by` source, country or owner (admin only); pool steps go under the source Database Conversion and the person who added the contact; a lead with several owners counts under the lowest user id. Pool steps are null for non-admins |
 | `receivables_ageing` | 3 | Balance = value minus amount paid for deals at Invoiced or Invoice Paid with a balance above 0. Totals per currency in 0-30, 31-60, 61-90 and over-90-day buckets, counted from the first move to Invoiced in `deal_events` (else the deal date), plus the 20 largest balances (largest of each currency first). Optional `currency` and `min_amount` |
 | `upcoming_commitments` | 3 | Open tasks due from today to today plus `days` (1 to 30, default 7, both ends included), grouped by person and date; overdue and undated tasks only counted. Each open lead's latest next action listed as undated (up to 50, oldest action first). Admins see everyone unless `owner_id`; others see their own |
+| `pipeline_forecast` | 6 | Open deals (not Lost or Invoice Paid) by expected close month, this month plus up to 5 more (default 3): open amount (value minus paid), weighted amount (times the stage win chance from `stage_probabilities`) and USD. Slipped deals (close date passed, up to 20 listed) and deals with no close date are reported apart |
+| `targets_vs_actuals` | 6 | Admin only. For a month (default this one): revenue_usd (money collected, from `amount_paid` increases, in USD), new_leads, conversions against `monthly_targets`: target, actual, percent, pace expected by today, status reached / on_pace / behind / no_target / no_rate |
 
 ### CEO brief additions (PR 4, contract 1.2)
 
@@ -243,8 +245,13 @@ merging, then `0011_planning_check.sql` (every line should say ok). It adds:
 All four are audited with the actor. API: `GET /api/planning` (anyone signed
 in), `PUT /api/planning/targets`, `PUT /api/planning/fx-rates`,
 `PUT /api/planning/stage-probabilities`, `DELETE /api/planning/targets/:id`,
-`DELETE /api/planning/fx-rates/:id` (Superadmin only). No AI tool reads these
-yet: `pipeline_forecast` and `targets_vs_actuals` come in PR 6.
+`DELETE /api/planning/fx-rates/:id` (Superadmin only). `pipeline_forecast` and
+`targets_vs_actuals` (PR 6) read them.
+
+USD conversion rule (PR 6): an amount in a currency for a month is divided by
+that month's `units_per_usd`; if that month has no rate, the latest earlier
+month's rate is used and named in `rate_month`; with no rate at or before the
+month the USD figure is null with a note. A later month's rate is never used.
 
 Rollback (Supabase SQL Editor), if ever needed, then revert the PR:
 

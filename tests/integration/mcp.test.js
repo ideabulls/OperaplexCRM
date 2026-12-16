@@ -41,10 +41,10 @@ test('ping returns an empty result', async () => {
   assert.deepEqual(r.body.result, {});
 });
 
-test('tools/list: 20 read-only tools with schemas (14 from 1.1, 6 from Phase 2 PRs 1 to 3)', async () => {
+test('tools/list: 22 read-only tools with schemas (14 from 1.1, 8 from Phase 2)', async () => {
   const r = await rpc(app.base, token, 'tools/list', {});
   const tools = r.body.result.tools;
-  assert.equal(tools.length, 20);
+  assert.equal(tools.length, 22);
   for (const t of tools) {
     assert.equal(t.inputSchema.type, 'object');
     assert.equal(t.annotations.readOnlyHint, true);

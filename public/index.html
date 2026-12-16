@@ -708,6 +708,25 @@ textarea.form-control { resize: vertical; min-height: 80px; }
           </table>
         </div>
       </div>
+      <div class="card" id="ai-events-card" style="display:none;margin-top:14px">
+        <div class="card-header"><span>🔐</span><div class="card-title">Security events (latest 200)</div>
+          <select id="ai-events-filter" class="form-control" style="margin-left:auto;width:auto" onchange="renderAiEvents()">
+            <option value="">All events</option>
+            <option>login_failed</option><option>login_ok</option><option>consent_allowed</option><option>consent_denied</option>
+            <option>token_issued</option><option>token_refreshed</option><option>token_rejected</option>
+            <option>code_reuse_detected</option><option>refresh_reuse_detected</option>
+            <option>client_registered</option><option>client_rejected</option>
+            <option>connection_revoked</option><option>contacts_setting_changed</option>
+            <option>mcp_initialize</option><option>tools_listed</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Time</th><th>Event</th><th>Result</th><th>User</th><th>Connection / app</th><th>Token id</th><th>Detail</th></tr></thead>
+            <tbody id="ai-events-body"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- ── REPORTS ── -->
@@ -868,6 +887,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
     </div>
     <div class="modal-body">
       <input type="hidden" id="db-id">
+      <div id="db-ai-views"></div>
       <div class="form-grid">
         <div class="form-group full"><label class="form-label">Name / Company *</label><input class="form-control" id="db-name" placeholder="Company or person name"></div>
         <div class="form-group"><label class="form-label">Name of Contact Person</label><input class="form-control" id="db-contact" placeholder="e.g. John Smith"></div>
@@ -1663,6 +1683,7 @@ async function openDetail(id) {
     (lead.matured ? ` <span class="badge" style="background:#50e8a022;color:#50e8a0;border:1px solid #50e8a055;font-size:11px;vertical-align:middle">💎 Matured</span>` : '') +
     demoChip(lead) + (ME.isSuperadmin ? ' ' + demoBtn('lead', lead.id, lead.isDemo) : '');
   $('det-edit-btn').onclick      = () => { closeModal('mo-detail'); openLeadModal(lead); };
+  if (ME.isSuperadmin) setTimeout(() => loadAiViews('lead', id, 'det-ai-views'), 0);
   $('det-del-btn').onclick       = () => deleteLead(id);
 
   const tl = [
@@ -1699,6 +1720,7 @@ async function openDetail(id) {
                 </div>
               </div>
               ${lead.notes ? `<div style="grid-column:1/-1"><div class="form-label">Notes</div><div style="margin-top:5px;font-size:13px;color:var(--text2);line-height:1.55">${esc(lead.notes)}</div></div>` : ''}
+              ${ME.isSuperadmin ? `<div style="grid-column:1/-1" id="det-ai-views"></div>` : ''}
             </div>
           </div>
         </div>
@@ -2000,6 +2022,8 @@ async function deleteLead(id) {
 /* ─────────────── DATABASE POOL ─────────────── */
 function openDbModal(rec=null) {
   $('db-id').value          = rec ? rec.id : '';
+  $('db-ai-views').innerHTML = '';
+  if (rec && ME.isSuperadmin) loadAiViews('pool', rec.id, 'db-ai-views');
   $('db-modal-title').textContent = rec ? 'Edit Database Record' : 'Add Database Record';
   $('db-name').value        = rec?.name           || '';
   $('db-contact').value     = rec?.contact_person || '';
@@ -2907,14 +2931,57 @@ async function renderAiApps() {
       <td>${c.revokedAt ? '' : `<button class="btn btn-danger btn-sm" onclick="revokeAi(${c.id})">Disconnect</button>`}</td>
     </tr>`).join('') : `<tr><td colspan="8">${emptyHTML('🤖', 'No AI apps connected yet')}</td></tr>`;
   $('ai-log-card').style.display = info.isSuperadmin ? '' : 'none';
+  $('ai-events-card').style.display = info.isSuperadmin ? '' : 'none';
+  if (info.isSuperadmin) renderAiEvents();
   if (info.isSuperadmin) {
     const log = await api('GET', '/ai/requests').catch(() => []);
-    $('ai-log-body').innerHTML = log.length ? log.map(l => `<tr>
+    $('ai-log-body').innerHTML = log.length ? log.map(l => `<tr style="cursor:pointer" title="Click to see which records this request returned" onclick="toggleAiLogRow(this, '${esc(l.requestId)}')">
         <td style="white-space:nowrap">${fmtWhen(l.at)}</td><td>${esc(l.connection || '')}</td><td><code>${esc(l.tool)}</code></td>
         <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px" title="${esc(JSON.stringify(l.arguments || {}))}">${esc(JSON.stringify(l.arguments || {}))}</td>
         <td>${l.outcome === 'ok' ? 'ok' : `<span style="color:#ff6b81">${esc(l.outcome)}</span>`}</td><td>${l.rows}</td><td>${l.ms}</td>
       </tr>`).join('') : `<tr><td colspan="7">${emptyHTML('📜', 'No AI requests yet')}</td></tr>`;
   }
+}
+/* Phase 1.1 C: Superadmin-only AI audit views */
+async function loadAiViews(entity, id, elId) {
+  try {
+    const r = await api('GET', `/ai/record-access?entity=${entity}&id=${id}`);
+    const el = $(elId); if (!el) return;
+    el.innerHTML = `<div class="form-label">AI views</div><div style="margin-top:4px;font-size:13px;color:var(--text2)">${r.count
+      ? `${r.count} · last ${fmtWhen(r.last)} · <a href="#" style="color:var(--accent)" onclick="showAiViews('${entity}', ${id}, '${elId}');return false">see which AI requests</a>`
+      : 'Not shown to any AI app yet'}</div><div id="${elId}-list"></div>`;
+  } catch (e) { /* not Superadmin or offline: show nothing */ }
+}
+async function showAiViews(entity, id, elId) {
+  const box = $(elId + '-list'); if (!box) return;
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  try {
+    const r = await api('GET', `/ai/record-access?entity=${entity}&id=${id}`);
+    box.innerHTML = `<div style="max-height:220px;overflow:auto;margin-top:6px"><table class="data-table"><thead><tr><th>Time</th><th>Connection</th><th>User</th><th>Tool</th></tr></thead><tbody>${
+      r.items.map(i => `<tr><td style="white-space:nowrap">${fmtWhen(i.at)}</td><td>${esc(i.connection || '')}</td><td>${esc(i.user || '')}</td><td><code>${esc(i.tool || '')}</code></td></tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { toast(e.message, '⚠️'); }
+}
+async function toggleAiLogRow(tr, requestId) {
+  const next = tr.nextElementSibling;
+  if (next && next.classList.contains('ai-log-recs')) { next.remove(); return; }
+  try {
+    const r = await api('GET', '/ai/requests/' + encodeURIComponent(requestId));
+    const by = {};
+    (r.records || []).forEach(x => { (by[x.entity] = by[x.entity] || []).push(x.id); });
+    const text = Object.keys(by).length ? Object.entries(by).map(([e, ids]) => `${e}: ${ids.join(', ')}`).join(' · ') : 'No records returned';
+    tr.insertAdjacentHTML('afterend', `<tr class="ai-log-recs"><td></td><td colspan="6" style="font-size:12px;color:var(--text2)">Records returned (ids): ${esc(text)}</td></tr>`);
+  } catch (e) { toast(e.message, '⚠️'); }
+}
+async function renderAiEvents() {
+  const ev = $('ai-events-filter') ? $('ai-events-filter').value : '';
+  const list = await api('GET', '/ai/auth-events?limit=200' + (ev ? '&event=' + encodeURIComponent(ev) : '')).catch(() => []);
+  $('ai-events-body').innerHTML = list.length ? list.map(e => `<tr>
+      <td style="white-space:nowrap">${fmtWhen(e.at)}</td><td>${esc(e.event)}</td>
+      <td>${e.outcome === 'ok' ? 'ok' : `<span style="color:#ff6b81">${esc(e.outcome)}</span>`}</td>
+      <td>${esc(e.user || e.username || '')}</td><td>${esc(e.connection || e.client || '')}</td>
+      <td style="font-family:monospace;font-size:11px">${esc(e.token || '')}</td>
+      <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px" title="${esc(JSON.stringify(e.detail || {}))}">${e.detail ? esc(JSON.stringify(e.detail)) : ''}</td>
+    </tr>`).join('') : `<tr><td colspan="7">${emptyHTML('🔐', 'No security events')}</td></tr>`;
 }
 async function setAiContacts(id, on) {
   try { await api('PATCH', '/ai/connections/' + id, { contactsRead: on }); toast(on ? 'Contact details now shown to this AI app' : 'Contact details now hidden'); }

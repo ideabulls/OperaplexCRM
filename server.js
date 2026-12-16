@@ -13,6 +13,7 @@ const todosRoutes = require('./routes/todos');
 const exportRoutes = require('./routes/export');
 const aiRoutes = require('./routes/ai');
 const demoRoutes = require('./routes/demo');
+const actor = require('./lib/actor');
 const aiOauth = require('./lib/ai/oauth');
 const aiMcp = require('./lib/ai/mcp');
 
@@ -53,6 +54,8 @@ app.use(session({
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   },
 }));
+// C1: the signed-in user is the actor of every database change this request makes.
+app.use(actor.middleware);
 
 // Locally Express serves the front end; on Vercel the public/ folder is
 // served directly and only /api/* reaches this app.

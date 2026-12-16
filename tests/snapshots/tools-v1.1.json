@@ -707,7 +707,7 @@
     {
       "name": "recent_activity",
       "title": "Recent activity",
-      "description": "What changed in the CRM between two times (from the audit log), newest first: which record, insert/update/delete, which fields changed, and old/new values for status-type fields. Personal fields show as changed without values.",
+      "description": "What changed in the CRM between two times (from the audit log), newest first: which record, insert/update/delete, which fields changed, and old/new values for status-type fields. Personal fields show as changed without values. actor is who made the change and actor_source how (app, ai, system or sql; null for changes recorded before this was tracked).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1438,6 +1438,7 @@
               "initials": "string",
               "(nullable)": true
             },
+            "actor_source": "string",
             "at": "string",
             "changed_fields": {
               "[]": "string"

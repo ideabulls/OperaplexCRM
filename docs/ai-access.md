@@ -127,3 +127,46 @@ Never masked: dates and times, money (after USD, NGN, EUR, GBP, INR, $, ₦, €
 - **Opt-out (D4):** pool contacts and leads carry `contact_flags` (`["email_opted_out"]` when they opted out, else `[]`) in list, get, search and stalled_items. Search subtitles add "opted out of email". The server instructions tell the AI never to propose emailing those contacts.
 
 Migration `0008_privacy.sql` (no schema change) masks the arguments of log rows written before this release; run the read-only `0008_privacy_dryrun.sql` first. Both use temporary SQL copies of the detector that vanish after the session; a test keeps them identical to `pii.js`. The clean-up is one-way by design; the backup taken before it is the only copy of the old values.
+
+## Audit (Phase 1.1 Section C, contract 1.1)
+
+Migration `0009_audit.sql` (then `0009_audit_check.sql`, every line `ok`) adds:
+
+- **Who made each change (C1).** `audit_log` gains `actor_user_id`, `actor_connection_id` and `actor_source` (`app`, `ai`, `system` or `sql`). The app passes the signed-in user to the audit trigger on every write (`lib/actor.js`, `db/index.js`); a change made in the SQL Editor is recorded as `sql` with no user. Rows written before 0009 keep a null actor. `roles` and `ai_connections` are now audited too (on `ai_connections`, only real changes: `last_used_at` is not). `recent_activity` returns `actor_source` beside `actor`.
+- **Which records each AI answer showed (C2).** `ai_record_access` keeps one row per record per successful call: request id, connection, user, entity (`pool`, `lead`, `deal`, `task`, `user`) and id. Ids only, never field values. The Superadmin sees "AI views: N, last …" on a lead's detail and in a pool record's edit window, and can click a row of the AI request log to see the records it returned.
+- **Sign-in and connection events (C3).** `ai_auth_events` records registration, sign-in, consent, token, reuse, protocol and disconnect events. It never holds a password, code or token: tokens become an 8-character fingerprint, IP addresses a keyed hash, and a typed username is kept only when it belongs to a real user. A rejected token is logged at most once a minute. The Superadmin sees them in **Connected AI apps → Security events**.
+- **Retention.** The nightly backup workflow, after saving the backup, deletes rows older than 365 days from `ai_requests`, `ai_record_access` and `ai_auth_events` (`scripts/ai-log-retention.sql`). It is the only database write that workflow makes; it never touches CRM data or `audit_log`.
+
+Superadmin-only API: `GET /api/ai/record-access?entity=lead&id=6`, `GET /api/ai/requests/:requestId`, `GET /api/ai/auth-events?event=&limit=` (newest first, at most 500).
+
+Deferred to section B (as agreed): audit of `ai_trusted_redirects`, the `trusted_redirect_*` events and `login_locked`.
+
+### Rollback
+
+First revert the code (`git revert` of the merge commit; the old code does not use the new columns). Then, only if the tables must go, run in the SQL Editor (this deletes the record-access and security-event history; `audit_log` rows stay):
+
+```sql
+begin;
+drop trigger if exists audit on roles;
+drop trigger if exists audit on ai_connections;
+drop trigger if exists audit_update on ai_connections;
+create or replace function audit_row() returns trigger
+language plpgsql set search_path = public as $$
+declare
+  b jsonb := case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) - 'password' end;
+  a jsonb := case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) - 'password' end;
+begin
+  insert into audit_log (table_name, row_id, action, before, after)
+  values (tg_table_name, coalesce(a->>'id', b->>'id', a->>'lead_id', b->>'lead_id', a->>'user_id', b->>'user_id'), lower(tg_op), b, a);
+  return null;
+end $$;
+drop table if exists ai_record_access;
+drop table if exists ai_auth_events;
+drop index if exists audit_log_at_idx;
+drop index if exists audit_log_actor_at_idx;
+alter table audit_log drop column if exists actor_user_id,
+                      drop column if exists actor_connection_id,
+                      drop column if exists actor_source;
+commit;
+```
+

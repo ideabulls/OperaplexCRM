@@ -39,7 +39,7 @@ async function withClient(database, fn) {
 }
 
 function migrationFiles() {
-  return fs.readdirSync(MIGRATIONS).filter((f) => /^\d{4}_.*\.sql$/.test(f) && !/dryrun/.test(f)).sort();
+  return fs.readdirSync(MIGRATIONS).filter((f) => /^\d{4}_.*\.sql$/.test(f) && !/dryrun|_check/.test(f)).sort();
 }
 
 // Builds the template: fresh database, Supabase's API roles, migrations in

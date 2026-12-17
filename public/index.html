@@ -225,7 +225,7 @@ input, select, textarea { font-family: inherit; }
 .btn-icon{ padding: 7px; border-radius: var(--radius-sm); }
 
 /* ═══════════════ BADGES ═══════════════ */
-.rs-cell { max-width: 260px; min-width: 150px; cursor: pointer; }
+.rs-cell { max-width: 240px; min-width: 170px; cursor: pointer; }
 .rs-cell:hover .rs-prev { color: var(--text); }
 .rs-prev { font-size: 12px; color: var(--text2); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rs-meta { font-size: 10.5px; color: var(--text3); margin-top: 3px; }
@@ -238,6 +238,8 @@ input, select, textarea { font-family: inherit; }
 .rs-entry-title { font-weight: 600; font-size: 13px; color: var(--text); }
 .rs-entry-body { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.5; color: var(--text); max-height: 420px; overflow-y: auto; }
 #mo-research { z-index: 1001; }
+.detail-grid.pool-detail-grid { grid-template-columns: 330px 1fr; }
+@media (max-width: 900px) { .detail-grid.pool-detail-grid { grid-template-columns: 1fr; } }
 .badge-demo { background: rgba(155,163,196,.14); color: var(--text2); border: 1px solid rgba(155,163,196,.35); font-size: 10px; padding: 2px 7px; vertical-align: middle; }
 .demo-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer; user-select: none; white-space: nowrap; }
 .demo-switch input { width: 15px; height: 15px; cursor: pointer; }
@@ -594,7 +596,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Country</th><th>Social</th><th>Industry</th><th>Imperium Research</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Imperium Research</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Country</th><th>Social</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="db-body"></tbody>
           </table>
         </div>
@@ -661,7 +663,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-deals" title="Select all" onclick="toggleAll('deals', this.checked)"></th><th>Lead</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Imperium Research</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-deals" title="Select all" onclick="toggleAll('deals', this.checked)"></th><th>Lead</th><th>Imperium Research</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="deals-body"></tbody>
           </table>
         </div>
@@ -957,7 +959,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   <div class="modal sm">
     <div class="modal-header">
       <div class="modal-title" id="db-modal-title">Add Database Record</div>
-      <div class="modal-close" onclick="closeModal('mo-db')">✕</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" id="db-research-btn" style="display:none">🔬 Imperium Research</button>
+        <div class="modal-close" onclick="closeModal('mo-db')">✕</div>
+      </div>
     </div>
     <div class="modal-body">
       <input type="hidden" id="db-id">
@@ -1092,6 +1097,22 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   </div>
 </div>
 
+<!-- Database Pool Detail Modal -->
+<div class="modal-overlay" id="mo-pool-detail">
+  <div class="modal lg">
+    <div class="modal-header">
+      <div class="modal-title" id="pd-title">Database Record</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-success btn-sm" id="pd-convert-btn">⟳ Convert</button>
+        <button class="btn btn-secondary btn-sm" id="pd-edit-btn">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" id="pd-del-btn">🗑️ Delete</button>
+        <div class="modal-close" onclick="closeModal('mo-pool-detail')">✕</div>
+      </div>
+    </div>
+    <div class="modal-body" id="pd-body"></div>
+  </div>
+</div>
+
 <!-- Imperium Research Modal (append-only history) -->
 <div class="modal-overlay" id="mo-research">
   <div class="modal lg">
@@ -1099,23 +1120,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="modal-title" id="rs-title">🔬 Imperium Research</div>
       <div class="modal-close" onclick="closeModal('mo-research')" style="margin-left:auto">✕</div>
     </div>
-    <div class="modal-body">
-      <div class="card" style="margin-bottom:16px"><div class="card-body">
-        <div class="form-group" style="margin-bottom:10px">
-          <label class="form-label">Title (optional)</label>
-          <input class="form-control" id="rs-new-title" maxlength="200" placeholder="e.g. Company profile, December update">
-        </div>
-        <div class="form-group" style="margin-bottom:10px">
-          <label class="form-label">New research</label>
-          <textarea class="form-control" id="rs-new-content" rows="5" placeholder="Paste or write new findings. Earlier entries stay as they are."></textarea>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="font-size:11.5px;color:var(--text3)">Entries are never edited or deleted, so the full history stays.</span>
-          <button class="btn btn-primary btn-sm" id="rs-add-btn" onclick="addResearch()">➕ Add entry</button>
-        </div>
-      </div></div>
-      <div id="rs-list"></div>
-    </div>
+    <div class="modal-body" id="rs-panel"></div>
   </div>
 </div>
 
@@ -1697,7 +1702,7 @@ function renderLeads() {
   $('leads-wrap').innerHTML = `
     <div class="card"><div style="padding:0">
       <table class="data-table">
-        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Country</th><th>Source</th><th>Imperium Research</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
+        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Imperium Research</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Country</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
         <tbody>${fl.map(l => `
           <tr onclick="openDetail(${l.id})">
             ${selCell('leads', l.id)}
@@ -1707,12 +1712,12 @@ function renderLeads() {
               ${socialLinks(l) ? `<div style="margin-top:4px">${socialLinks(l)}</div>` : ''}
               ${contactBadges(l)}
             </td>
+            ${researchCell('lead', l.id)}
             <td>${statusBadge(l.status)}</td>
             <td>${tempBadge(l.temp)}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.product||'—')}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.country||'—')}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.source||'')}</td>
-            ${researchCell('lead', l.id)}
             <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(l.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
             <td><span style="font-size:12px;color:var(--text3)">${(l.actions||[]).length} actions</span></td>
             <td><span style="font-size:12px;color:var(--text3)">${fd(l.created_at)}</span></td>
@@ -1791,7 +1796,6 @@ function renderPipeline() { syncDemoSwitches(); renderKanban('pipeline-wrap', de
 /* ─────────────── IMPERIUM RESEARCH ─────────────── */
 // Append-only research history on pool records, leads and deals. A lead also
 // shows its pool record's research, and a deal its lead's.
-let _rs = null;   // { type, id }
 function researchSummary(type, id) { return (RESEARCH[type] || {})[id] || null; }
 function researchCell(type, id) {
   const s = researchSummary(type, id);
@@ -1808,21 +1812,42 @@ function researchChip(type, id) {
   if (!s) return '';
   return `<span class="rs-chip" onclick="event.stopPropagation();openResearch('${type}',${Number(id)})" title="Imperium Research">🔬 ${s.count} research</span>`;
 }
-async function openResearch(type, id) {
-  _rs = { type, id };
-  $('rs-new-title').value = '';
-  $('rs-new-content').value = '';
-  $('rs-title').textContent = '🔬 Imperium Research';
-  $('rs-list').innerHTML = `<div style="color:var(--text3);font-size:13px">Loading…</div>`;
-  openModal('mo-research');
-  await renderResearch();
+// A research panel (add box + history, newest first) mounted in any container:
+// the Imperium Research window, and inline in pool, lead and deal details.
+const RS_PANELS = {};   // containerId -> { type, id, onName }
+function mountResearch(cid, type, id, onName) {
+  RS_PANELS[cid] = { type, id, onName };
+  $(cid).innerHTML = `
+    <div class="card" style="margin-bottom:14px"><div class="card-body">
+      <div style="font-weight:700;font-size:14px;margin-bottom:10px">🔬 Imperium Research</div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label class="form-label">Title (optional)</label>
+        <input class="form-control" id="${cid}-title" maxlength="200" placeholder="e.g. Company profile, December update">
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label class="form-label">New research</label>
+        <textarea class="form-control" id="${cid}-content" rows="4" placeholder="Paste or write new findings. Earlier entries stay as they are."></textarea>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:11.5px;color:var(--text3)">Entries are never edited or deleted, so the full history stays.</span>
+        <button class="btn btn-primary btn-sm" id="${cid}-add" onclick="addResearch('${cid}')">➕ Add entry</button>
+      </div>
+    </div></div>
+    <div id="${cid}-list"><div style="color:var(--text3);font-size:13px">Loading…</div></div>`;
+  return renderResearch(cid);
 }
-async function renderResearch() {
-  if (!_rs) return;
+async function openResearch(type, id) {
+  $('rs-title').textContent = '🔬 Imperium Research';
+  openModal('mo-research');
+  await mountResearch('rs-panel', type, id, name => { $('rs-title').textContent = `🔬 Imperium Research — ${name}`; });
+}
+async function renderResearch(cid) {
+  const p = RS_PANELS[cid]; const list = $(cid + '-list');
+  if (!p || !list) return;
   try {
-    const h = await api('GET', `/research/${_rs.type}/${_rs.id}`);
-    $('rs-title').textContent = `🔬 Imperium Research — ${h.record.name}`;
-    $('rs-list').innerHTML = h.entries.length ? h.entries.map(e => `
+    const h = await api('GET', `/research/${p.type}/${p.id}`);
+    if (p.onName) p.onName(h.record.name);
+    list.innerHTML = h.entries.length ? h.entries.map(e => `
       <div class="rs-entry${e.inherited ? ' inherited' : ''}">
         <div class="rs-entry-head">
           ${e.title ? `<span class="rs-entry-title">${esc(e.title)}</span>` : ''}
@@ -1834,19 +1859,20 @@ async function renderResearch() {
       </div>`).join('')
       : emptyHTML('🔬', 'No research yet. Add the first entry above.');
   } catch (e) {
-    $('rs-list').innerHTML = `<div style="color:var(--red,#ff6b6b);font-size:13px">${esc(e.message || 'Could not load research')}</div>`;
+    list.innerHTML = `<div style="color:var(--red,#ff6b6b);font-size:13px">${esc(e.message || 'Could not load research')}</div>`;
   }
 }
-async function addResearch() {
-  if (!_rs) return;
-  const content = $('rs-new-content').value;
+async function addResearch(cid) {
+  const p = RS_PANELS[cid];
+  if (!p) return;
+  const content = $(cid + '-content').value;
   if (!content.trim()) { toast('Write some research first', '⚠️'); return; }
-  const btn = $('rs-add-btn'); btn.disabled = true;
+  const btn = $(cid + '-add'); btn.disabled = true;
   try {
-    await api('POST', `/research/${_rs.type}/${_rs.id}`, { title: $('rs-new-title').value, content });
-    $('rs-new-title').value = ''; $('rs-new-content').value = '';
+    await api('POST', `/research/${p.type}/${p.id}`, { title: $(cid + '-title').value, content });
+    $(cid + '-title').value = ''; $(cid + '-content').value = '';
     toast('Research added', '🔬');
-    await renderResearch();
+    await renderResearch(cid);
     await loadResearch();
     rerenderResearchViews();
   } catch (e) { toast(e.message || 'Could not add research', '⚠️'); }
@@ -1914,6 +1940,8 @@ async function openDetail(id) {
             </div>
           </div>
         </div>
+
+        <div id="det-research"></div>
 
         <!-- Quick update (owners only) -->
         ${canAct ? `
@@ -2036,6 +2064,7 @@ async function openDetail(id) {
 
     </div>`;
   openModal('mo-detail');
+  mountResearch('det-research', 'lead', id);
   renderLeadTodos(id);
 }
 
@@ -2215,6 +2244,13 @@ function openDbModal(rec=null) {
   $('db-ai-views').innerHTML = '';
   if (rec && ME.isSuperadmin) loadAiViews('pool', rec.id, 'db-ai-views');
   $('db-modal-title').textContent = rec ? 'Edit Database Record' : 'Add Database Record';
+  const rsBtn = $('db-research-btn');
+  rsBtn.style.display = rec ? '' : 'none';
+  if (rec) {
+    const n = (researchSummary('pool', rec.id) || {}).count;
+    rsBtn.textContent = '🔬 Imperium Research' + (n ? ` (${n})` : '');
+    rsBtn.onclick = () => openResearch('pool', rec.id);
+  }
   $('db-name').value        = rec?.name           || '';
   $('db-contact').value     = rec?.contact_person || '';
   $('db-designation').value = rec?.designation    || '';
@@ -2282,13 +2318,14 @@ function renderDbTable() {
     return;
   }
   $('db-body').innerHTML = list.map(r => `
-    <tr onclick="editDbRec(${r.id})" title="Click to edit">
+    <tr onclick="openPoolDetail(${r.id})" title="Click for details">
       ${selCell('database', r.id)}
       <td>
         <div style="font-weight:600">${esc(r.name)}${demoChip(r)}</div>
         <div style="font-size:11px;color:var(--text3)">${esc(r.industry||'')}</div>
         ${contactBadges(r)}
       </td>
+      ${researchCell('pool', r.id)}
       <td style="font-size:13px">${esc(r.contact_person||'—')}</td>
       <td style="font-size:12px;color:var(--text2)">${esc(r.designation||'—')}</td>
       <td style="font-size:13px">${esc(r.email||'—')}</td>
@@ -2296,7 +2333,6 @@ function renderDbTable() {
       <td style="font-size:13px;color:var(--text2)">${esc(r.country||'—')}</td>
       <td>${socialLinks(r) || '<span style="color:var(--text3)">—</span>'}</td>
       <td style="font-size:13px;color:var(--text2)">${esc(r.industry||'—')}</td>
-      ${researchCell('pool', r.id)}
       <td style="font-size:12px;color:var(--text2)">${esc(r.added_by_name||'—')}</td>
       <td style="font-size:12px;color:var(--text3)">${fd(r.created_at)}</td>
       <td>
@@ -2309,6 +2345,40 @@ function renderDbTable() {
       </td>
     </tr>`).join('');
   renderSelBar('database');
+}
+
+// Pool record detail: contact details on the left, Imperium Research history
+// (with an add box) on the right.
+function openPoolDetail(id) {
+  const r = dbCache.find(x => x.id === id);
+  if (!r) return;
+  $('pd-title').innerHTML = esc(r.name) + demoChip(r);
+  $('pd-edit-btn').onclick    = () => { closeModal('mo-pool-detail'); openDbModal(r); };
+  $('pd-convert-btn').onclick = () => { closeModal('mo-pool-detail'); convertRec(id); };
+  $('pd-del-btn').onclick     = () => { closeModal('mo-pool-detail'); deleteRec(id); };
+  const f = (label, v, full) => `<div${full ? ' style="grid-column:1/-1"' : ''}><div class="form-label">${label}</div><div style="margin-top:4px;font-size:13px">${v}</div></div>`;
+  $('pd-body').innerHTML = `
+    <div class="detail-grid pool-detail-grid">
+      <div class="card" style="align-self:start"><div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 20px">
+          ${f('Contact Person', esc(r.contact_person||'—'))}
+          ${f('Designation', esc(r.designation||'—'))}
+          ${f('Email', esc(r.email||'—'), true)}
+          ${f('Phone', esc(r.phone||'—'))}
+          ${f('Country', esc(r.country||'—'))}
+          ${f('Industry', esc(r.industry||'—'))}
+          ${f('Added By', esc(r.added_by_name||'—'))}
+          ${socialLinks(r) ? f('Social', socialLinks(r), true) : ''}
+          ${(r.tags||[]).length || r.email_opt_out ? f('Tags', contactBadges(r), true) : ''}
+          ${r.consent_source || r.consent_date ? f('Email Consent', `<span style="color:var(--text2)">${esc(r.consent_source||'')}${r.consent_date ? ' · ' + esc(r.consent_date) : ''}</span>`, true) : ''}
+          ${f('Added', `<span style="color:var(--text2)">${fdt(r.created_at)}</span>`)}
+          ${r.notes ? f('Notes', `<span style="color:var(--text2);line-height:1.55;white-space:pre-wrap">${esc(r.notes)}</span>`, true) : ''}
+        </div>
+      </div></div>
+      <div id="pd-research"></div>
+    </div>`;
+  openModal('mo-pool-detail');
+  mountResearch('pd-research', 'pool', id);
 }
 
 // Look up a record by id from cache, then open the edit modal
@@ -2685,12 +2755,12 @@ function renderDeals() {
     return `<tr onclick="openDealDetail(${d.id})" style="cursor:pointer" title="Click for deal timeline">
       ${selCell('deals', d.id)}
       <td style="font-weight:600" onclick="event.stopPropagation();openDetail(${d.lead_id})"><span style="color:#7fa2ff">${esc(d.lead_name)}</span>${demoChip(d)}</td>
+      ${researchCell('deal', d.id)}
       <td style="font-size:12px;color:var(--text2)">${esc(d.product||'—')}</td>
       <td style="font-weight:700">${esc(fmtMoney(d.value, d.currency))} <span style="font-size:10px;color:var(--text3)">${esc(d.currency)}</span></td>
       <td>${dealStageBadge(d.stage)}</td>
       <td>${(d.stage==='Invoiced'||d.stage==='Invoice Paid') ? `<span class="badge" style="background:#4f7cff22;color:#7fa2ff">🧾 Invoice</span>${pay}` : '<span style="color:var(--text3)">—</span>'}</td>
       <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(d.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
-      ${researchCell('deal', d.id)}
       <td style="font-size:12px;color:var(--text3)">${fd(d.deal_date)}</td>
       <td>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -2868,8 +2938,10 @@ async function openDealDetail(id) {
           <button class="btn btn-primary btn-sm" onclick="addDealTodo(${d.id},${d.lead_id})">＋</button>
         </div>
       </div>
-    </div>`;
+    </div>
+    <div id="deald-research" style="margin-top:14px"></div>`;
   openModal('mo-deal-detail');
+  mountResearch('deald-research', 'deal', id);
   renderDealTodos(d.id);
 }
 

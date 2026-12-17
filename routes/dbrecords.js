@@ -3,6 +3,7 @@ const { getDb } = require('../db');
 const authRouter = require('./auth');
 const { socialValues } = require('../lib/social');
 const { contactValues, COUNTRY_SQL, countryValues } = require('../lib/contact');
+const research = require('./research');
 
 const router = express.Router();
 const requireAuth = authRouter.requireAuth;
@@ -85,9 +86,13 @@ router.post('/', requireAuth, async (req, res) => {
     if (!str(req.body.name)) {
       return res.status(400).json({ error: 'Name is required' });
     }
+    const rs = research.fromField(req.body.imperiumResearch);
+    if (rs && rs.error) return res.status(400).json({ error: rs.error });
     const db = await getDb();
     await db.exec2(INSERT_SQL, insertValues(req.body, req.session.userId));
-    res.json({ ok: true, id: db.insertId() });
+    const id = db.insertId();
+    if (rs) await research.add('pool', id, rs, req.session.userId);
+    res.json({ ok: true, id, researchAdded: !!rs });
   } catch (err) {
     console.error('POST /dbrecords error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -116,21 +121,27 @@ router.post('/bulk', requireAuth, async (req, res) => {
 
     let inserted = 0;
     let skipped = 0;
+    let researchAdded = 0;
     const duplicates = [];
+    const errors = [];
 
-    for (const r of records) {
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i] || {};
       const name = str(r.name);
       if (!name) { skipped++; continue; }
+      const rs = research.fromField(r.imperiumResearch);
+      if (rs && rs.error) { skipped++; errors.push({ index: i, name, error: rs.error }); continue; }
       const email = str(r.email).toLowerCase();
       const dup = email ? emails.has(email) : names.has(name.toLowerCase());
       if (dup) { duplicates.push(name); continue; }
       await db.exec2(INSERT_SQL, insertValues(r, req.session.userId));
+      if (rs) { await research.add('pool', db.insertId(), rs, req.session.userId); researchAdded++; }
       if (email) emails.add(email);
       names.add(name.toLowerCase());
       inserted++;
     }
 
-    res.json({ ok: true, inserted, skipped, duplicates: duplicates.length, duplicateNames: duplicates.slice(0, 10) });
+    res.json({ ok: true, inserted, skipped, duplicates: duplicates.length, duplicateNames: duplicates.slice(0, 10), researchAdded, errors });
   } catch (err) {
     console.error('POST /dbrecords/bulk error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -154,6 +165,8 @@ router.put('/:id', requireAuth, async (req, res) => {
     if (!name) {
       return res.status(400).json({ error: 'Name is required' });
     }
+    const rs = research.fromField(b.imperiumResearch);
+    if (rs && rs.error) return res.status(400).json({ error: rs.error });
 
     await db.exec2(
       `UPDATE db_records
@@ -176,8 +189,10 @@ router.put('/:id', requireAuth, async (req, res) => {
         id
       ]
     );
+    // Research is never overwritten: a value here is added as a new entry.
+    if (rs) await research.add('pool', id, rs, req.session.userId);
 
-    res.json({ ok: true });
+    res.json({ ok: true, researchAdded: !!rs });
   } catch (err) {
     console.error('PUT /dbrecords/:id error:', err);
     res.status(500).json({ error: 'Internal server error' });

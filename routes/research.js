@@ -68,6 +68,19 @@ async function recordName(type, id) {
   return type === 'deal' && row.product ? `${row.name} · ${row.product}` : row.name;
 }
 
+// The "imperiumResearch" field on pool inserts and edits: a string (the
+// research text) or { content, title, source }. Source defaults to Imperium.
+// Returns null when the field is absent or empty, { error }, or clean values.
+function fromField(v) {
+  if (v == null || v === '') return null;
+  const body = typeof v === 'string' ? { content: v } : (typeof v === 'object' && !Array.isArray(v) ? v : null);
+  if (!body) return { error: 'imperiumResearch must be text or { content, title, source }' };
+  if (!str(body.content).trim()) return null;
+  const e = clean('pool', 1, { ...body, source: body.source == null ? 'Imperium' : body.source });
+  if (e.error) return { error: 'imperiumResearch: ' + e.error };
+  return { content: e.content, title: e.title, source: e.source };
+}
+
 const insert = (e, userId) => q(
   `INSERT INTO research_notes (record_type, record_id, title, content, source, created_by)
    VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
@@ -155,3 +168,6 @@ router.post('/:type/:id', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.fromField = fromField;
+// Adds one entry to a record the caller has just written.
+module.exports.add = (type, id, r, userId) => insert({ ...r, type, id }, userId);

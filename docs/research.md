@@ -38,6 +38,20 @@ returns the new id).
 | `GET /api/research/:type/:id` | | `{ record: { type, id, name }, entries: [ ... newest first ] }` |
 | `GET /api/research/summary` | | `{ pool: { id: { count, latestAt, latestTitle, preview } }, lead: {...}, deal: {...} }` |
 
+### The `imperiumResearch` field on pool records
+
+`POST /api/dbrecords`, `POST /api/dbrecords/bulk` (in each record) and
+`PUT /api/dbrecords/:id` also accept `imperiumResearch`, either as plain text
+or as `{ "content": "...", "title": "optional", "source": "optional" }`
+(source defaults to `Imperium`). It is saved as a research entry on that
+record; on an edit it is added as a new entry, never overwriting old ones.
+
+- Single insert answers `{ ok, id, researchAdded }`; an invalid value answers 400 and nothing is saved.
+- Bulk insert answers `{ ok, inserted, skipped, duplicates, duplicateNames, researchAdded, errors }`.
+  A row with an invalid value is skipped and listed in `errors` as `{ index, name, error }`.
+  Duplicates are skipped as before, research included: to add research to an
+  existing record, use `POST /api/research/pool/:id` or `/api/research/bulk`.
+
 Limits: content up to 200,000 characters (plain text; line breaks are kept),
 title up to 200, source up to 100. A missing record answers 404; bad input 400
 with a plain message.

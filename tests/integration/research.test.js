@@ -117,3 +117,35 @@ test('sign-in is required', async () => {
   const w = await fetch(app.base + '/api/research/pool/2', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"content":"x"}' });
   assert.equal(w.status, 401);
 });
+
+test('imperiumResearch field on pool insert, bulk insert and edit', async () => {
+  let r = await sup('POST', '/api/dbrecords', { name: 'Field Co', imperiumResearch: 'Single insert research' });
+  assert.deepEqual([r.status, r.body.researchAdded], [200, true]);
+  const id = r.body.id;
+  let h = (await sup('GET', `/api/research/pool/${id}`)).body.entries;
+  assert.deepEqual(h.map((e) => [e.content, e.source]), [['Single insert research', 'Imperium']]);
+
+  r = await sup('PUT', `/api/dbrecords/${id}`, { imperiumResearch: { title: 'Update', content: 'Second entry', source: 'Imperium v2' } });
+  assert.deepEqual([r.status, r.body.researchAdded], [200, true]);
+  h = (await sup('GET', `/api/research/pool/${id}`)).body.entries;
+  assert.deepEqual(h.map((e) => [e.title, e.content, e.source]), [['Update', 'Second entry', 'Imperium v2'], ['', 'Single insert research', 'Imperium']]);
+  r = await sup('PUT', `/api/dbrecords/${id}`, { notes: 'no research this time' });
+  assert.equal(r.body.researchAdded, false);
+
+  r = await sup('POST', '/api/dbrecords/bulk', { records: [
+    { name: 'Bulk Research A', email: 'a@bulkres.example', imperiumResearch: 'A research' },
+    { name: 'Bulk Research B', email: 'b@bulkres.example' },
+    { name: 'Bulk Research C', email: 'c@bulkres.example', imperiumResearch: { content: 'x'.repeat(200001) } },
+    { name: 'Bulk Research D', email: 'd@bulkres.example', imperiumResearch: ['wrong'] },
+  ] });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.inserted, r.body.skipped, r.body.researchAdded], [2, 2, 1]);
+  assert.deepEqual(r.body.errors.map((e) => [e.index, e.name]), [[2, 'Bulk Research C'], [3, 'Bulk Research D']]);
+  assert.match(r.body.errors[0].error, /imperiumResearch: .*too long/);
+  const a = (await app.sql(`SELECT id FROM db_records WHERE name = 'Bulk Research A'`))[0].id;
+  assert.equal((await sup('GET', `/api/research/pool/${a}`)).body.entries[0].content, 'A research');
+
+  r = await sup('POST', '/api/dbrecords', { name: 'Bad Co', imperiumResearch: 42 });
+  assert.equal(r.status, 400);
+  assert.equal((await app.sql(`SELECT count(*)::int AS n FROM db_records WHERE name = 'Bad Co'`))[0].n, 0);
+});

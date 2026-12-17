@@ -957,7 +957,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   <div class="modal sm">
     <div class="modal-header">
       <div class="modal-title" id="db-modal-title">Add Database Record</div>
-      <div class="modal-close" onclick="closeModal('mo-db')">✕</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" id="db-research-btn" style="display:none">🔬 Imperium Research</button>
+        <div class="modal-close" onclick="closeModal('mo-db')">✕</div>
+      </div>
     </div>
     <div class="modal-body">
       <input type="hidden" id="db-id">
@@ -2215,6 +2218,13 @@ function openDbModal(rec=null) {
   $('db-ai-views').innerHTML = '';
   if (rec && ME.isSuperadmin) loadAiViews('pool', rec.id, 'db-ai-views');
   $('db-modal-title').textContent = rec ? 'Edit Database Record' : 'Add Database Record';
+  const rsBtn = $('db-research-btn');
+  rsBtn.style.display = rec ? '' : 'none';
+  if (rec) {
+    const n = (researchSummary('pool', rec.id) || {}).count;
+    rsBtn.textContent = '🔬 Imperium Research' + (n ? ` (${n})` : '');
+    rsBtn.onclick = () => openResearch('pool', rec.id);
+  }
   $('db-name').value        = rec?.name           || '';
   $('db-contact').value     = rec?.contact_person || '';
   $('db-designation').value = rec?.designation    || '';

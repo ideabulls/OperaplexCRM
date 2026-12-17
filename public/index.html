@@ -225,6 +225,19 @@ input, select, textarea { font-family: inherit; }
 .btn-icon{ padding: 7px; border-radius: var(--radius-sm); }
 
 /* ═══════════════ BADGES ═══════════════ */
+.rs-cell { max-width: 260px; min-width: 150px; cursor: pointer; }
+.rs-cell:hover .rs-prev { color: var(--text); }
+.rs-prev { font-size: 12px; color: var(--text2); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rs-meta { font-size: 10.5px; color: var(--text3); margin-top: 3px; }
+.rs-add { font-size: 12px; color: var(--text3); }
+.rs-cell:hover .rs-add { color: var(--accent); }
+.rs-chip { display: inline-block; margin-top: 6px; font-size: 10.5px; padding: 2px 7px; border-radius: 10px; background: rgba(79,124,255,.12); color: #7fa2ff; border: 1px solid rgba(79,124,255,.3); cursor: pointer; }
+.rs-entry { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 10px; background: var(--surface2); }
+.rs-entry.inherited { border-style: dashed; }
+.rs-entry-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.rs-entry-title { font-weight: 600; font-size: 13px; color: var(--text); }
+.rs-entry-body { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.5; color: var(--text); max-height: 420px; overflow-y: auto; }
+#mo-research { z-index: 1001; }
 .badge-demo { background: rgba(155,163,196,.14); color: var(--text2); border: 1px solid rgba(155,163,196,.35); font-size: 10px; padding: 2px 7px; vertical-align: middle; }
 .demo-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer; user-select: none; white-space: nowrap; }
 .demo-switch input { width: 15px; height: 15px; cursor: pointer; }
@@ -581,7 +594,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Country</th><th>Social</th><th>Industry</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-database" title="Select all" onclick="toggleAll('database', this.checked)"></th><th>Name / Company</th><th>Contact Person</th><th>Designation</th><th>Email</th><th>Phone</th><th>Country</th><th>Social</th><th>Industry</th><th>Imperium Research</th><th>Added By</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="db-body"></tbody>
           </table>
         </div>
@@ -648,7 +661,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
       <div class="card">
         <div style="padding:0;overflow-x:auto">
           <table class="data-table">
-            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-deals" title="Select all" onclick="toggleAll('deals', this.checked)"></th><th>Lead</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th class="sel-col"><input type="checkbox" id="selall-deals" title="Select all" onclick="toggleAll('deals', this.checked)"></th><th>Lead</th><th>Product / Services</th><th>Value</th><th>Stage</th><th>Invoice / Payment</th><th>Contributors</th><th>Imperium Research</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="deals-body"></tbody>
           </table>
         </div>
@@ -914,6 +927,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
     <div class="modal-header">
       <div class="modal-title" id="det-title">Lead</div>
       <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" id="det-research-btn">🔬 Imperium Research</button>
         <button class="btn btn-secondary btn-sm" id="det-edit-btn">✏️ Edit</button>
         <button class="btn btn-danger btn-sm" id="det-del-btn">🗑️ Delete</button>
         <div class="modal-close" onclick="closeModal('mo-detail')">✕</div>
@@ -1068,12 +1082,40 @@ textarea.form-control { resize: vertical; min-height: 80px; }
     <div class="modal-header">
       <div class="modal-title" id="deald-title">Deal</div>
       <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" id="deald-research-btn">🔬 Imperium Research</button>
         <button class="btn btn-secondary btn-sm" id="deald-edit-btn">✏️ Edit</button>
         <button class="btn btn-danger btn-sm" id="deald-del-btn">🗑️ Delete</button>
         <div class="modal-close" onclick="closeModal('mo-deal-detail')">✕</div>
       </div>
     </div>
     <div class="modal-body" id="deald-body"></div>
+  </div>
+</div>
+
+<!-- Imperium Research Modal (append-only history) -->
+<div class="modal-overlay" id="mo-research">
+  <div class="modal lg">
+    <div class="modal-header">
+      <div class="modal-title" id="rs-title">🔬 Imperium Research</div>
+      <div class="modal-close" onclick="closeModal('mo-research')" style="margin-left:auto">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="card" style="margin-bottom:16px"><div class="card-body">
+        <div class="form-group" style="margin-bottom:10px">
+          <label class="form-label">Title (optional)</label>
+          <input class="form-control" id="rs-new-title" maxlength="200" placeholder="e.g. Company profile, December update">
+        </div>
+        <div class="form-group" style="margin-bottom:10px">
+          <label class="form-label">New research</label>
+          <textarea class="form-control" id="rs-new-content" rows="5" placeholder="Paste or write new findings. Earlier entries stay as they are."></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:11.5px;color:var(--text3)">Entries are never edited or deleted, so the full history stays.</span>
+          <button class="btn btn-primary btn-sm" id="rs-add-btn" onclick="addResearch()">➕ Add entry</button>
+        </div>
+      </div></div>
+      <div id="rs-list"></div>
+    </div>
   </div>
 </div>
 
@@ -1155,6 +1197,7 @@ let ALL_ROLES   = [];
 let leadsCache  = [];
 let dbCache     = [];
 let dealsCache  = [];
+let RESEARCH    = { pool: {}, lead: {}, deal: {} };   // research summary per record
 let todosCache  = [];
 let leadView    = 'table';
 let editStk     = [];       // stakeholders during lead edit
@@ -1425,18 +1468,22 @@ async function setDemo(type, id, isDemo) {
 }
 
 /* ─────────────── DATA ─────────────── */
+async function loadResearch() {
+  try { RESEARCH = await api('GET', '/research/summary'); }
+  catch (_) { RESEARCH = { pool: {}, lead: {}, deal: {} }; }
+}
 async function loadLeads() {
-  leadsCache = await api('GET', '/leads');
+  [leadsCache] = await Promise.all([api('GET', '/leads'), loadResearch()]);
   $('badge-leads').textContent = leadsCache.length;
   refreshProductDatalist();
 }
 async function loadDb() {
-  dbCache = await api('GET', '/dbrecords');
+  [dbCache] = await Promise.all([api('GET', '/dbrecords'), loadResearch()]);
   $('badge-db').textContent = dbCache.length;
 }
 async function loadUsers() { ALL_USERS = await api('GET', '/users'); }
 async function loadDeals() {
-  dealsCache = await api('GET', '/deals');
+  [dealsCache] = await Promise.all([api('GET', '/deals'), loadResearch()]);
   const b = $('badge-deals'); if (b) b.textContent = dealsCache.length;
 }
 async function loadTodos() {
@@ -1650,7 +1697,7 @@ function renderLeads() {
   $('leads-wrap').innerHTML = `
     <div class="card"><div style="padding:0">
       <table class="data-table">
-        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Country</th><th>Source</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
+        <thead><tr><th class="sel-col"><input type="checkbox" id="selall-leads" title="Select all" onclick="toggleAll('leads', this.checked)"></th><th>Lead</th><th>Status</th><th>Temp</th><th>Product / Services</th><th>Country</th><th>Source</th><th>Imperium Research</th><th>Owners</th><th>Actions</th><th>Created</th></tr></thead>
         <tbody>${fl.map(l => `
           <tr onclick="openDetail(${l.id})">
             ${selCell('leads', l.id)}
@@ -1665,6 +1712,7 @@ function renderLeads() {
             <td style="font-size:12px;color:var(--text2)">${esc(l.product||'—')}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.country||'—')}</td>
             <td style="font-size:12px;color:var(--text2)">${esc(l.source||'')}</td>
+            ${researchCell('lead', l.id)}
             <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(l.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
             <td><span style="font-size:12px;color:var(--text3)">${(l.actions||[]).length} actions</span></td>
             <td><span style="font-size:12px;color:var(--text3)">${fd(l.created_at)}</span></td>
@@ -1684,7 +1732,7 @@ function renderMyLeads() {
   $('myleads-wrap').innerHTML = `
     <div class="card"><div style="padding:0">
       <table class="data-table">
-        <thead><tr><th>Lead</th><th>Status</th><th>Temp</th><th>Last Action</th><th>Co-owners</th></tr></thead>
+        <thead><tr><th>Lead</th><th>Status</th><th>Temp</th><th>Last Action</th><th>Imperium Research</th><th>Co-owners</th></tr></thead>
         <tbody>${mine.map(l => {
           const last = (l.actions||[]).slice(-1)[0];
           const co   = (l.owners||[]).filter(o => o.id !== ME.id);
@@ -1698,6 +1746,7 @@ function renderMyLeads() {
             <td>${last
               ? `<div style="font-size:12px;font-weight:500">${esc(last.action_type)}</div><div style="font-size:10px;color:var(--text3)">${fd(last.action_date)}</div>`
               : `<span style="font-size:12px;color:var(--text3)">No actions yet</span>`}</td>
+            ${researchCell('lead', l.id)}
             <td><div style="display:flex;gap:4px;flex-wrap:wrap">
               ${co.map(o => av(o.initials,22,9)).join('')}
               ${!co.length ? '<span style="font-size:11px;color:var(--text3)">Sole owner</span>' : ''}
@@ -1729,6 +1778,7 @@ function renderKanban(wrapId, list) {
               <div style="font-size:11px;color:var(--text3);margin-top:6px">
                 ${(l.owners||[]).map(o => esc(o.initials)).join(' · ')}
               </div>
+              ${researchChip('lead', l.id)}
             </div>`).join('')
           : `<div class="kanban-empty">Empty</div>`}
         </div>
@@ -1737,6 +1787,79 @@ function renderKanban(wrapId, list) {
   }</div>`;
 }
 function renderPipeline() { syncDemoSwitches(); renderKanban('pipeline-wrap', demoFilter(leadsCache)); }
+
+/* ─────────────── IMPERIUM RESEARCH ─────────────── */
+// Append-only research history on pool records, leads and deals. A lead also
+// shows its pool record's research, and a deal its lead's.
+let _rs = null;   // { type, id }
+function researchSummary(type, id) { return (RESEARCH[type] || {})[id] || null; }
+function researchCell(type, id) {
+  const s = researchSummary(type, id);
+  const click = `onclick="event.stopPropagation();openResearch('${type}',${Number(id)})"`;
+  if (!s) return `<td class="rs-cell" ${click} title="Add Imperium Research"><span class="rs-add">＋ Add research</span></td>`;
+  const head = s.latestTitle ? `<b>${esc(s.latestTitle)}</b> · ` : '';
+  return `<td class="rs-cell" ${click} title="Open the research history">
+    <div class="rs-prev">${head}${esc(s.preview)}</div>
+    <div class="rs-meta">🔬 ${s.count} entr${s.count === 1 ? 'y' : 'ies'} · ${fd(s.latestAt)}</div>
+  </td>`;
+}
+function researchChip(type, id) {
+  const s = researchSummary(type, id);
+  if (!s) return '';
+  return `<span class="rs-chip" onclick="event.stopPropagation();openResearch('${type}',${Number(id)})" title="Imperium Research">🔬 ${s.count} research</span>`;
+}
+async function openResearch(type, id) {
+  _rs = { type, id };
+  $('rs-new-title').value = '';
+  $('rs-new-content').value = '';
+  $('rs-title').textContent = '🔬 Imperium Research';
+  $('rs-list').innerHTML = `<div style="color:var(--text3);font-size:13px">Loading…</div>`;
+  openModal('mo-research');
+  await renderResearch();
+}
+async function renderResearch() {
+  if (!_rs) return;
+  try {
+    const h = await api('GET', `/research/${_rs.type}/${_rs.id}`);
+    $('rs-title').textContent = `🔬 Imperium Research — ${h.record.name}`;
+    $('rs-list').innerHTML = h.entries.length ? h.entries.map(e => `
+      <div class="rs-entry${e.inherited ? ' inherited' : ''}">
+        <div class="rs-entry-head">
+          ${e.title ? `<span class="rs-entry-title">${esc(e.title)}</span>` : ''}
+          <span>${esc(new Date(e.createdAt).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</span>
+          <span>· ${esc(e.addedBy || 'Unknown')}${e.source ? ' via ' + esc(e.source) : ''}</span>
+          ${e.inherited ? `<span class="badge badge-demo">from ${esc(e.from)} record</span>` : ''}
+        </div>
+        <div class="rs-entry-body">${esc(e.content)}</div>
+      </div>`).join('')
+      : emptyHTML('🔬', 'No research yet. Add the first entry above.');
+  } catch (e) {
+    $('rs-list').innerHTML = `<div style="color:var(--red,#ff6b6b);font-size:13px">${esc(e.message || 'Could not load research')}</div>`;
+  }
+}
+async function addResearch() {
+  if (!_rs) return;
+  const content = $('rs-new-content').value;
+  if (!content.trim()) { toast('Write some research first', '⚠️'); return; }
+  const btn = $('rs-add-btn'); btn.disabled = true;
+  try {
+    await api('POST', `/research/${_rs.type}/${_rs.id}`, { title: $('rs-new-title').value, content });
+    $('rs-new-title').value = ''; $('rs-new-content').value = '';
+    toast('Research added', '🔬');
+    await renderResearch();
+    await loadResearch();
+    rerenderResearchViews();
+  } catch (e) { toast(e.message || 'Could not add research', '⚠️'); }
+  finally { btn.disabled = false; }
+}
+function rerenderResearchViews() {
+  const p = curPage();
+  if (p === 'database') renderDbTable();
+  else if (p === 'allleads') renderLeads();
+  else if (p === 'myleads') renderMyLeads();
+  else if (p === 'pipeline') renderPipeline();
+  else if (p === 'deals') renderDeals();
+}
 
 /* ─────────────── LEAD DETAIL ─────────────── */
 async function openDetail(id) {
@@ -1749,6 +1872,7 @@ async function openDetail(id) {
     (lead.matured ? ` <span class="badge" style="background:#50e8a022;color:#50e8a0;border:1px solid #50e8a055;font-size:11px;vertical-align:middle">💎 Matured</span>` : '') +
     demoChip(lead) + (ME.isSuperadmin ? ' ' + demoBtn('lead', lead.id, lead.isDemo) : '');
   $('det-edit-btn').onclick      = () => { closeModal('mo-detail'); openLeadModal(lead); };
+  $('det-research-btn').onclick  = () => openResearch('lead', id);
   if (ME.isSuperadmin) setTimeout(() => loadAiViews('lead', id, 'det-ai-views'), 0);
   $('det-del-btn').onclick       = () => deleteLead(id);
 
@@ -2135,7 +2259,7 @@ async function saveDbRec() {
 
 function renderDbTable() {
   if (!dbCache.length) {
-    $('db-body').innerHTML = `<tr><td colspan="12"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
+    $('db-body').innerHTML = `<tr><td colspan="13"><div style="padding:24px">${emptyHTML('🗄️','No database records yet')}</div></td></tr>`;
     SHOWN.database = []; renderSelBar('database');
     return;
   }
@@ -2153,7 +2277,7 @@ function renderDbTable() {
   $('fdb-count').textContent = list.length === base.length ? `${base.length} records` : `${list.length} of ${base.length} records`;
   SHOWN.database = list.map(r => r.id);
   if (!list.length) {
-    $('db-body').innerHTML = `<tr><td colspan="12"><div style="padding:24px">${emptyHTML('🔎','No records match your filters')}</div></td></tr>`;
+    $('db-body').innerHTML = `<tr><td colspan="13"><div style="padding:24px">${emptyHTML('🔎','No records match your filters')}</div></td></tr>`;
     renderSelBar('database');
     return;
   }
@@ -2172,6 +2296,7 @@ function renderDbTable() {
       <td style="font-size:13px;color:var(--text2)">${esc(r.country||'—')}</td>
       <td>${socialLinks(r) || '<span style="color:var(--text3)">—</span>'}</td>
       <td style="font-size:13px;color:var(--text2)">${esc(r.industry||'—')}</td>
+      ${researchCell('pool', r.id)}
       <td style="font-size:12px;color:var(--text2)">${esc(r.added_by_name||'—')}</td>
       <td style="font-size:12px;color:var(--text3)">${fd(r.created_at)}</td>
       <td>
@@ -2548,7 +2673,7 @@ function renderDeals() {
   const list = demoFilter(dealsCache);
   renderDealsCurrencySummary('deals-currency-summary', list);
   if (!list.length) {
-    $('deals-body').innerHTML = `<tr><td colspan="9"><div style="padding:24px">${emptyHTML('💰','No deals yet — open a lead and create a deal')}</div></td></tr>`;
+    $('deals-body').innerHTML = `<tr><td colspan="10"><div style="padding:24px">${emptyHTML('💰','No deals yet — open a lead and create a deal')}</div></td></tr>`;
     SHOWN.deals = []; renderSelBar('deals');
     return;
   }
@@ -2565,6 +2690,7 @@ function renderDeals() {
       <td>${dealStageBadge(d.stage)}</td>
       <td>${(d.stage==='Invoiced'||d.stage==='Invoice Paid') ? `<span class="badge" style="background:#4f7cff22;color:#7fa2ff">🧾 Invoice</span>${pay}` : '<span style="color:var(--text3)">—</span>'}</td>
       <td><div style="display:flex;gap:3px;flex-wrap:wrap">${(d.owners||[]).map(o=>av(o.initials,22,9)).join('')}</div></td>
+      ${researchCell('deal', d.id)}
       <td style="font-size:12px;color:var(--text3)">${fd(d.deal_date)}</td>
       <td>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -2693,6 +2819,7 @@ async function openDealDetail(id) {
   _dealDetailId = id;
   $('deald-title').innerHTML = `${esc(fmtMoney(d.value,d.currency))} <span style="font-size:12px;color:var(--text3)">${esc(d.currency)}</span>${demoChip(d)} ${demoBtn('deal', d.id, d.isDemo)}`;
   $('deald-edit-btn').onclick = () => openDealModal(d, null);
+  $('deald-research-btn').onclick = () => openResearch('deal', id);
   $('deald-del-btn').onclick  = () => deleteDeal(id);
 
   const invoiced = (d.stage==='Invoiced' || d.stage==='Invoice Paid');

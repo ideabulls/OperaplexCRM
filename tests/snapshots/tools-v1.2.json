@@ -3,7 +3,7 @@
     {
       "name": "ceo_brief",
       "title": "CEO brief",
-      "description": "One-call business snapshot for a period (demo records never counted): open pipeline by stage and currency, cash invoiced vs paid, new/converted/lost leads, deal wins and stage moves, open and overdue tasks, Database Pool growth, plus up to 10 items needing attention. Use this first for any \"how is the business doing\" question. It is the first call for a weekly review. Contract 1.2 adds: headlines (up to 5 plain sentences worked out by the server, each with the record ids it is about; repeat them rather than invent your own), trend (the last 8 weeks of new leads, deal wins and cash collected per currency), receivables (money owed per currency and the part over 90 days), upcoming (tasks due in the next 7 days and the overdue count) and data_quality (Admin or Superadmin connections: trust level and top 3 problems; when trust is not good, say so before giving any figures).",
+      "description": "One-call business snapshot for a period (demo records never counted): open pipeline by stage and currency, cash invoiced vs paid, new/converted/lost leads, deal wins and stage moves, open and overdue tasks, Database Pool growth, plus up to 10 items needing attention. Use this first for any \"how is the business doing\" question. It is the first call for a weekly review. Contract 1.2 adds: headlines (up to 5 plain sentences worked out by the server, each with the record ids it is about; repeat them rather than invent your own), trend (the last 8 weeks of new leads, deal wins and cash collected per currency), receivables (money owed per currency and the part over 90 days), upcoming (tasks due in the next 7 days and the overdue count) and data_quality (Admin or Superadmin connections: trust level and top 3 problems; when trust is not good, say so before giving any figures). It also gives targets (Admin or Superadmin connections: this month's targets against actuals and pace), forecast (the open pipeline for this month and the next 2, weighted by stage win chance, in USD) and usd (a USD equivalent for each pipeline, cash and receivables currency total, using the period end month's exchange rate or the latest earlier one; null with a note when a rate is missing, never a guess).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -384,6 +384,22 @@
           "stage_moves": "number",
           "won": "number"
         },
+        "forecast": {
+          "months": {
+            "[]": {
+              "missing_rates": {
+                "[]": "empty"
+              },
+              "month": "string",
+              "open_usd": "string",
+              "partial": "boolean",
+              "weighted_usd": "string"
+            }
+          },
+          "no_close_date_deals": "number",
+          "note": "string",
+          "slipped_deals": "number"
+        },
         "headlines": {
           "[]": {
             "ids": {
@@ -471,6 +487,21 @@
           },
           "deals_owing": "number"
         },
+        "targets": {
+          "metrics": {
+            "[]": {
+              "actual": "number",
+              "expected_by_today": "null",
+              "metric": "string",
+              "percent_reached": "null",
+              "status": "string",
+              "target": "null"
+            }
+          },
+          "month": "string",
+          "note": "string",
+          "share_of_month_gone_pct": "number"
+        },
         "tasks": {
           "done_in_period": "number",
           "open": "number",
@@ -517,6 +548,45 @@
             }
           },
           "until": "string"
+        },
+        "usd": {
+          "cash": {
+            "[]": {
+              "currency": "string",
+              "invoiced_usd": "null|string",
+              "outstanding_usd": "null|string",
+              "paid_usd": "null|string",
+              "rate_month": "null"
+            }
+          },
+          "missing_rates": {
+            "[]": "string"
+          },
+          "month": "string",
+          "note": "string",
+          "pipeline": {
+            "[]": {
+              "currency": "string",
+              "rate_month": "null",
+              "stage": "string",
+              "value": "string",
+              "value_usd": "null|string"
+            }
+          },
+          "receivables": {
+            "[]": {
+              "currency": "string",
+              "outstanding_usd": "null",
+              "over_90_days_usd": "null",
+              "rate_month": "null"
+            }
+          },
+          "totals": {
+            "cash_invoiced": "null",
+            "cash_paid": "null",
+            "pipeline": "null",
+            "receivables_outstanding": "null"
+          }
         }
       },
       "meta": {

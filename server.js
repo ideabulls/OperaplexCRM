@@ -14,6 +14,7 @@ const exportRoutes = require('./routes/export');
 const aiRoutes = require('./routes/ai');
 const demoRoutes = require('./routes/demo');
 const planningRoutes = require('./routes/planning');
+const researchRoutes = require('./routes/research');
 const actor = require('./lib/actor');
 const aiOauth = require('./lib/ai/oauth');
 const aiMcp = require('./lib/ai/mcp');
@@ -103,6 +104,7 @@ app.use('/api/export', exportRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/demo', demoRoutes);
 app.use('/api/planning', planningRoutes);
+app.use('/api/research', researchRoutes);
 
 // AI access (MCP tool specification v1.0): OAuth sign-in and the MCP endpoint.
 // The MCP endpoint uses bearer tokens, never the session cookie.
